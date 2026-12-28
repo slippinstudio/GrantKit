@@ -1,0 +1,502 @@
+import Foundation
+import Testing
+@testable import GrantKit
+
+@Suite("GrantKit Core Tests")
+struct GrantKitTests {
+    @Test("Detects OSProfile milestones accurately")
+    func detectsOSProfiles() {
+        #expect(OSProfile.detect(from: .init(majorVersion: 13, minorVersion: 6, patchVersion: 0)) == .macOS13To26)
+        #expect(OSProfile.detect(from: .init(majorVersion: 15, minorVersion: 4, patchVersion: 1)) == .macOS13To26)
+        #expect(OSProfile.detect(from: .init(majorVersion: 26, minorVersion: 5, patchVersion: 0)) == .macOS13To26)
+        #expect(OSProfile.detect(from: .init(majorVersion: 27, minorVersion: 0, patchVersion: 0)) == .macOS27_0To27_2)
+        #expect(OSProfile.detect(from: .init(majorVersion: 27, minorVersion: 2, patchVersion: 9)) == .macOS27_0To27_2)
+        #expect(OSProfile.detect(from: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0)) == .macOS27_3Plus)
+        #expect(OSProfile.detect(from: .init(majorVersion: 28, minorVersion: 0, patchVersion: 0)) == .macOS27_3Plus)
+    }
+
+    @Test("Resolves macOS 27.3 System & App Protection Override with 4 auto-detected steps and no drag")
+    func resolvesAccessibility273() {
+        let context = GuidanceContext(
+            appName: "DemoApp",
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            protectionScope: .overrideSystemProtection
+        )
+        let plan = PermissionRegistry.shared.plan(for: .accessibility, context: context)
+
+        #expect(plan.systemPaneTitle == "系统与 App 保护覆盖")
+        #expect(plan.totalSteps == 4)
+        #expect(plan.supportsAppDrag == false)
+        #expect(plan.canAutoVerify == true)
+        #expect(plan.reassuranceNote != nil)
+        #expect(plan.archetype == .protectionOverride273(scope: .overrideSystemProtection))
+    }
+
+    @Test("Resolves legacy Accessibility with drag support and OS-accurate pane title")
+    func resolvesAccessibilityLegacy() {
+        let pre27 = PermissionRegistry.shared.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS13To26, locale: .en)
+        )
+        #expect(pre27.systemPaneTitle == "Accessibility")
+        #expect(pre27.supportsAppDrag == true)
+        #expect(pre27.totalSteps == 3)
+
+        let v270 = PermissionRegistry.shared.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_0To27_2, locale: .en)
+        )
+        #expect(v270.systemPaneTitle == "Device Control and Data Access")
+        #expect(v270.supportsAppDrag == true)
+    }
+
+    @Test("Supports overriding strategies and registering custom permissions")
+    func supportsExtensibilityOverrides() {
+        let registry = PermissionRegistry()
+        let custom = CustomPermissionDescriptor(
+            id: "ai-agent-control",
+            category: .systemControl,
+            displayNameZh: "AI 代理控制",
+            displayNameEn: "AI Agent Control",
+            settingsURLString: "x-apple.systempreferences:com.apple.preference.security?Privacy"
+        )
+        let customPlan = registry.plan(
+            for: .custom(custom),
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans)
+        )
+        #expect(customPlan.systemPaneTitle == "AI 代理控制")
+
+        registry.register(overrideFor: .accessibility) { kind, ctx in
+            GuidancePlan(
+                permission: kind,
+                osProfile: ctx.osProfile,
+                systemPaneTitle: "Future Renamed Pane",
+                destination: .privacyRoot,
+                archetype: .loginItemToggle,
+                reassuranceNote: nil,
+                steps: [
+                    GuidanceStep(id: "only", stepNumber: 1, title: "Only Step", detail: "Updated flow", stagePhase: 0)
+                ],
+                supportsAppDrag: false
+            )
+        }
+        let overridden = registry.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+        )
+        #expect(overridden.systemPaneTitle == "Future Renamed Pane")
+        #expect(overridden.totalSteps == 1)
+
+        registry.removeOverride(for: .accessibility)
+        let restored = registry.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+        )
+        #expect(restored.totalSteps == 4)
+    }
+
+    @Test("GrantSessionState helper flags reflect explicit state")
+    func sessionStateFlags() {
+        #expect(GrantSessionState.idle.isGranted == false)
+        #expect(GrantSessionState.idle.isFailed == false)
+        #expect(GrantSessionState.granted(statusText: "Done").isGranted == true)
+        #expect(GrantSessionState.failed(.settingsWindowNotDetected).isFailed == true)
+    }
+
+    @Test("Routes permissions into directSettings, promptThenSettings, and nativePromptOnly modes")
+    func routesFlowModesAccurately() {
+        let baseContext = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans)
+        #expect(PermissionRegistry.shared.plan(for: .accessibility, context: baseContext).flowMode == .directSettings)
+        #expect(PermissionRegistry.shared.plan(for: .fullDiskAccess, context: baseContext).flowMode == .directSettings)
+
+        let screenPlan = PermissionRegistry.shared.plan(for: .screenRecording, context: baseContext)
+        #expect(screenPlan.flowMode == .promptThenSettings)
+        #expect(screenPlan.archetype == .promptThenSettings)
+        #expect(screenPlan.systemPaneTitle == "录屏与系统录音")
+
+        let inputPlan = PermissionRegistry.shared.plan(for: .inputMonitoring, context: baseContext)
+        #expect(inputPlan.flowMode == .promptThenSettings)
+        #expect(inputPlan.systemPaneTitle == "输入监控")
+
+        #expect(PermissionRegistry.shared.plan(for: .camera, context: baseContext).flowMode == .nativePromptOnly)
+        let deniedCameraContext = GuidanceContext(
+            appName: "DemoApp",
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            isDeniedFallback: true
+        )
+        #expect(PermissionRegistry.shared.plan(for: .camera, context: deniedCameraContext).flowMode == .directSettings)
+    }
+
+    @Test("Disables drag-and-drop on macOS 27.3+ while preserving it on older macOS")
+    func adaptsDragSupportToOSVersion() {
+        let ctx273 = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans)
+        #expect(PermissionRegistry.shared.plan(for: .fullDiskAccess, context: ctx273).supportsAppDrag == false)
+        #expect(PermissionRegistry.shared.plan(for: .screenRecording, context: ctx273).supportsAppDrag == false)
+        #expect(PermissionRegistry.shared.plan(for: .inputMonitoring, context: ctx273).supportsAppDrag == false)
+
+        let ctxLegacy = GuidanceContext(appName: "DemoApp", osProfile: .macOS13To26, locale: .zhHans)
+        #expect(PermissionRegistry.shared.plan(for: .fullDiskAccess, context: ctxLegacy).supportsAppDrag == true)
+        #expect(PermissionRegistry.shared.plan(for: .screenRecording, context: ctxLegacy).supportsAppDrag == true)
+    }
+
+    @Test("Routes notifications to Notifications settings and safely encodes privacy anchors")
+    func validatesSettingsDestinations() {
+        let ctx = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans)
+        let notificationsPlan = PermissionRegistry.shared.plan(for: .notifications, context: ctx)
+        #expect(notificationsPlan.destination == .notifications)
+
+        let encoded = SettingsDestination.privacy(anchor: "Privacy Special#Anchor?x=1")
+        if case .url(let url) = encoded {
+            #expect(url.absoluteString.contains("Privacy%20Special%23Anchor%3Fx=1"))
+        } else {
+            Issue.record("Expected .url destination")
+        }
+
+        let fallback = SettingsDestination.privacy(anchor: "   ")
+        #expect(fallback == .privacyRoot)
+    }
+
+    @Test("Supports custom status probes and flips canAutoVerify automatically")
+    func supportsCustomStatusProbes() async {
+        let registry = PermissionRegistry()
+        let finder = PermissionKind.finderExtension(displayName: "TestFinderExt")
+        let ctx = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+
+        #expect(registry.plan(for: finder, context: ctx).canAutoVerify == false)
+        registry.register(statusProbeFor: finder) { _ in .granted }
+        #expect(registry.plan(for: finder, context: ctx).canAutoVerify == true)
+        #expect(await PermissionChecker.status(for: finder, registry: registry) == .granted)
+
+        registry.removeStatusProbe(for: finder)
+        #expect(registry.plan(for: finder, context: ctx).canAutoVerify == false)
+    }
+
+    @Test("Infers all 4 macOS 27.3 Protection Override step indices from window snapshots")
+    func infersProtectionOverrideSteps() {
+        let main = CGRect(x: 100, y: 100, width: 700, height: 600)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: nil, sheetFrame: nil, authDialogVisible: false).inferredProtectionOverrideStepIndex == nil)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredProtectionOverrideStepIndex == 0)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: CGRect(x: 150, y: 200, width: 420, height: 300), authDialogVisible: false).inferredProtectionOverrideStepIndex == 1)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: CGRect(x: 150, y: 120, width: 460, height: 560), authDialogVisible: false).inferredProtectionOverrideStepIndex == 2)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: CGRect(x: 150, y: 120, width: 460, height: 560), authDialogVisible: true).inferredProtectionOverrideStepIndex == 3)
+    }
+
+    @Test("Injects custom registry and deallocates CompanionPanelController cleanly after dismiss")
+    @MainActor
+    func controllerUsesInjectedRegistryAndDeallocates() {
+        let registry = PermissionRegistry()
+        registry.register(overrideFor: .fullDiskAccess) { kind, ctx in
+            GuidancePlan(
+                permission: kind,
+                osProfile: ctx.osProfile,
+                systemPaneTitle: "Custom FDA Pane",
+                destination: .privacyRoot,
+                archetype: .fullDiskAccess(supportsDrag: false),
+                reassuranceNote: nil,
+                steps: [GuidanceStep(id: "s1", stepNumber: 1, title: "Step 1", detail: "Detail", stagePhase: 0)],
+                supportsAppDrag: false,
+                canAutoVerify: false
+            )
+        }
+
+        weak var weakController: CompanionPanelController?
+        do {
+            let controller = CompanionPanelController(registry: registry)
+            weakController = controller
+            controller.startGuidance(
+                for: .fullDiskAccess,
+                osProfile: .macOS27_3Plus,
+                openSystemSettings: false,
+                checkLiveStatus: false
+            )
+            #expect(controller.plan.systemPaneTitle == "Custom FDA Pane")
+            #expect(controller.plan.canAutoVerify == false)
+            controller.dismiss()
+        }
+        #expect(weakController == nil)
+    }
+
+    @Test("Includes loginItem and notifications in standardCatalog")
+    func standardCatalogIncludesBuiltIns() {
+        let catalog = PermissionKind.standardCatalog
+        #expect(catalog.contains(.loginItem))
+        #expect(catalog.contains(.notifications))
+    }
+
+    @Test("Safely reports notifications unavailable in non-.app test runner without crashing")
+    func notificationsSafeInNonAppProcess() async {
+        let status = await PermissionChecker.status(for: .notifications)
+        #expect(status != .granted)
+        if case .unavailable = status {
+            // Expected in `swift test` / `xctest`.
+        } else {
+            Issue.record("Expected .unavailable for notifications in non-.app process, got \(status)")
+        }
+    }
+
+    @Test("Isolates status probes across distinct instances of backgroundService and finderExtension")
+    func isolatesStatusProbesByInstanceID() async {
+        let registry = PermissionRegistry()
+        let serviceA = PermissionKind.backgroundService(displayName: "Sync Daemon")
+        let serviceB = PermissionKind.backgroundService(displayName: "Menu Helper")
+        let ctx = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+
+        registry.register(statusProbeFor: serviceA) { _ in .granted }
+        #expect(registry.plan(for: serviceA, context: ctx).canAutoVerify == true)
+        #expect(registry.plan(for: serviceB, context: ctx).canAutoVerify == false)
+        #expect(await PermissionChecker.status(for: serviceA, registry: registry) == .granted)
+        #expect(await PermissionChecker.status(for: serviceB, registry: registry) != .granted)
+
+        registry.register(statusProbeFor: serviceB) { _ in .denied }
+        #expect(await PermissionChecker.status(for: serviceA, registry: registry) == .granted)
+        #expect(await PermissionChecker.status(for: serviceB, registry: registry) == .denied)
+    }
+
+    @Test("Uses distinct archetypes for loginItem and finderExtension")
+    func usesAccurateExtensionAndLoginItemArchetypes() {
+        let ctx = GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans)
+        let loginPlan = PermissionRegistry.shared.plan(for: .loginItem, context: ctx)
+        let finderPlan = PermissionRegistry.shared.plan(for: .finderExtension(displayName: "SyncExt"), context: ctx)
+        let bgPlan = PermissionRegistry.shared.plan(for: .backgroundService(displayName: "Daemon"), context: ctx)
+
+        #expect(loginPlan.archetype == .openAtLoginToggle)
+        #expect(finderPlan.archetype == .finderExtensionToggle(extensionName: "SyncExt"))
+        #expect(bgPlan.archetype == .loginItemToggle)
+    }
+
+    @Test("Delivers onGranted immediately even if dismissed during auto-dismiss countdown")
+    @MainActor
+    func deliversOnGrantedImmediatelyOnManualClose() {
+        let controller = CompanionPanelController()
+        var grantedCount = 0
+        controller.startGuidance(
+            for: .finderExtension(displayName: "DemoExt"),
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: false,
+            onGranted: { grantedCount += 1 }
+        )
+        controller.completeManually()
+        controller.dismiss()
+        #expect(grantedCount == 1)
+    }
+
+    @Test("Deallocates CompanionPanelController cleanly even without explicit dismiss()")
+    @MainActor
+    func controllerDeallocatesWithoutExplicitDismiss() {
+        weak var weakController: CompanionPanelController?
+        do {
+            let controller = CompanionPanelController()
+            weakController = controller
+            controller.startGuidance(
+                for: .finderExtension(displayName: "DemoExt"),
+                osProfile: .macOS27_3Plus,
+                openSystemSettings: false,
+                checkLiveStatus: false
+            )
+            // Intentionally omit `controller.dismiss()` to verify deinit teardown.
+        }
+        #expect(weakController == nil)
+    }
+
+    @Test("Recheck is a no-op for non-auto-verifiable permissions")
+    @MainActor
+    func recheckDoesNotLockNonAutoVerifiablePermission() {
+        let controller = CompanionPanelController()
+        controller.startGuidance(
+            for: .finderExtension(displayName: "NoProbeExt"),
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        #expect(controller.plan.canAutoVerify == false)
+        controller.recheckStatus()
+        #expect(controller.sessionState.isFailed == false)
+        controller.dismiss()
+    }
+
+    @Test("Direct settings surfaces unavailable custom probe instead of polling until timeout")
+    @MainActor
+    func directSettingsSurfacesUnavailableProbe() async {
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .fullDiskAccess) { _ in
+            .unavailable("Simulated probe error")
+        }
+        let controller = CompanionPanelController(registry: registry)
+        controller.startGuidance(
+            for: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: true
+        )
+        for _ in 0..<100 where !controller.sessionState.isFailed {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        if case .failed(.systemError(let message)) = controller.sessionState {
+            #expect(message == "Simulated probe error")
+        } else {
+            Issue.record("Expected .failed(.systemError), got \(controller.sessionState)")
+        }
+        controller.dismiss()
+    }
+
+    @Test("Re-entrant onGranted starting a new session is not clobbered by prior auto-dismiss")
+    @MainActor
+    func reentrantOnGrantedPreservesNextSession() {
+        let controller = CompanionPanelController()
+        controller.startGuidance(
+            for: .finderExtension(displayName: "FirstExt"),
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: false,
+            onGranted: {
+                controller.startGuidance(
+                    for: .finderExtension(displayName: "SecondExt"),
+                    osProfile: .macOS27_3Plus,
+                    openSystemSettings: false,
+                    checkLiveStatus: false
+                )
+            }
+        )
+        controller.completeManually()
+        #expect(controller.plan.permission == .finderExtension(displayName: "SecondExt"))
+        #expect(controller.sessionState.isGranted == false)
+        controller.dismiss()
+    }
+
+    @Test("Pre-denied nativePromptOnly switches to directSettings fallback even without opening Settings")
+    @MainActor
+    func preDeniedNativePromptSwitchesToFallback() async {
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .camera) { _ in .denied }
+        let controller = CompanionPanelController(registry: registry)
+        controller.startGuidance(
+            for: .camera,
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: true
+        )
+        for _ in 0..<100 where controller.plan.flowMode != .directSettings {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(controller.plan.flowMode == .directSettings)
+        #expect(controller.plan.archetype == .nativePrompt(deniedFallback: true))
+        controller.dismiss()
+    }
+
+    @Test("Matches macOS Simplified Chinese System Settings pane labels")
+    func matchesMacOSLocalizedPaneLabels() {
+        #expect(GrantStrings.permissionDisplayName(for: .camera, osProfile: .macOS27_3Plus, locale: .zhHans) == "摄像头")
+        #expect(GrantStrings.permissionDisplayName(for: .contacts, osProfile: .macOS27_3Plus, locale: .zhHans) == "联系人")
+    }
+
+    @Test("Disables auto-verify for external appURL without a custom status probe")
+    @MainActor
+    func externalAppWithoutProbeDisablesAutoVerify() {
+        let externalApp = URL(fileURLWithPath: "/Applications/TextEdit.app")
+        let controller = CompanionPanelController(appURL: externalApp)
+        var grantedCalled = false
+        controller.startGuidance(
+            for: .accessibility,
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: true,
+            onGranted: { grantedCalled = true }
+        )
+        #expect(controller.plan.canAutoVerify == false)
+        #expect(grantedCalled == false)
+        controller.dismiss()
+    }
+
+    @Test("Overridden nativePromptOnly plan triggers denied fallback only once")
+    @MainActor
+    func overriddenNativePromptEntersDeniedFallbackOnce() async {
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            var value = 0
+            func increment() {
+                lock.lock()
+                value += 1
+                lock.unlock()
+            }
+        }
+        let buildCount = Counter()
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .camera) { _ in .denied }
+        registry.register(overrideFor: .camera) { kind, ctx in
+            buildCount.increment()
+            return GuidancePlan(
+                permission: kind,
+                osProfile: ctx.osProfile,
+                systemPaneTitle: "Custom Camera",
+                destination: .privacy(anchor: "Privacy_Camera"),
+                flowMode: .nativePromptOnly,
+                archetype: .nativePrompt(deniedFallback: false),
+                reassuranceNote: nil,
+                steps: [
+                    GuidanceStep(id: "c1", stepNumber: 1, title: "Step 1", detail: "Detail", stagePhase: 0)
+                ],
+                supportsAppDrag: false,
+                canAutoVerify: true
+            )
+        }
+
+        let controller = CompanionPanelController(registry: registry)
+        controller.startGuidance(
+            for: .camera,
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: true
+        )
+        for _ in 0..<100 where buildCount.value < 2 {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        // Wait across multiple poll ticks (0.7s interval) to confirm fallback does not re-enter.
+        try? await Task.sleep(for: .milliseconds(1600))
+        #expect(buildCount.value == 2)
+        controller.dismiss()
+    }
+
+    @Test("Clears stale failed banner when recheck transitions nativePromptOnly to denied fallback without opening Settings")
+    @MainActor
+    func recheckDeniedFallbackClearsStaleFailedState() async {
+        final class StatusBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value: PermissionAuthorizationStatus = .unavailable("Target not running")
+            func get() -> PermissionAuthorizationStatus {
+                lock.lock(); defer { lock.unlock() }
+                return value
+            }
+            func set(_ newValue: PermissionAuthorizationStatus) {
+                lock.lock(); defer { lock.unlock() }
+                value = newValue
+            }
+        }
+        let box = StatusBox()
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .camera) { _ in box.get() }
+
+        let controller = CompanionPanelController(registry: registry)
+        controller.startGuidance(
+            for: .camera,
+            osProfile: .macOS27_3Plus,
+            openSystemSettings: false,
+            checkLiveStatus: true
+        )
+        for _ in 0..<100 where !controller.sessionState.isFailed {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(controller.sessionState.isFailed == true)
+
+        box.set(.denied)
+        controller.recheckStatus()
+        for _ in 0..<100 where controller.plan.flowMode != .directSettings {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(controller.plan.flowMode == .directSettings)
+        #expect(controller.sessionState.isFailed == false)
+        controller.dismiss()
+    }
+}

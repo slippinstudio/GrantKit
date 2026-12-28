@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>GrantKit Playground</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>GrantKit Playground</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>GrantKit Playground uses Automation to test Apple Events permission prompts.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>GrantKit Playground uses the camera to test camera permission prompts.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>GrantKit Playground uses the microphone to test microphone permission prompts.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>GrantKit Playground checks Bluetooth permission status for testing.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>GrantKit Playground uses Calendars to test calendar permission prompts on macOS 13.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>GrantKit Playground uses Calendars to test calendar permission prompts.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>GrantKit Playground uses Reminders to test reminders permission prompts on macOS 13.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>GrantKit Playground uses Reminders to test reminders permission prompts.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>GrantKit Playground uses Contacts to test contacts permission prompts.</string>
+</dict>
+</plist>
