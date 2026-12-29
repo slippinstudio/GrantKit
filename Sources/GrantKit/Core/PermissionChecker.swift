@@ -13,7 +13,47 @@ import UserNotifications
 /// Public-API-only permission checker and prompt trigger.
 /// Deliberately avoids any private TCC APIs so GrantKit stays App Store safe and maintainable.
 public enum PermissionChecker {
-    private static let restrictedMessage = "Restricted by system policy"
+    private static func restrictedMessage(locale: GrantLocale) -> String {
+        GrantStrings.text(
+            locale: locale,
+            en: "Restricted by system policy",
+            zhHans: "受系统策略限制",
+            zhHant: "受系統原則限制",
+            ja: "システムポリシーにより制限されています",
+            ko: "시스템 정책에 의해 제한됨",
+            de: "Durch Systemrichtlinie eingeschränkt",
+            fr: "Restreint par la politique système",
+            es: "Restringido por la política del sistema"
+        )
+    }
+
+    private static func notificationsBundleMessage(locale: GrantLocale) -> String {
+        GrantStrings.text(
+            locale: locale,
+            en: "Notifications require a bundled .app process",
+            zhHans: "通知权限需要打包后的 .app 进程",
+            zhHant: "通知權限需要已封裝的 .app 程序",
+            ja: "通知には .app バンドルプロセスが必要です",
+            ko: "알림에는 번들된 .app 프로세스가 필요합니다",
+            de: "Mitteilungen erfordern ein .app-Paket",
+            fr: "Les notifications nécessitent un bundle .app",
+            es: "Las notificaciones requieren un paquete .app"
+        )
+    }
+
+    private static func unknownStatusMessage(_ kind: String, locale: GrantLocale) -> String {
+        GrantStrings.text(
+            locale: locale,
+            en: "Unknown \(kind) status",
+            zhHans: "未知的\(kind)状态",
+            zhHant: "未知的\(kind)狀態",
+            ja: "不明な\(kind)ステータス",
+            ko: "알 수 없는 \(kind) 상태",
+            de: "Unbekannter \(kind)-Status",
+            fr: "Statut \(kind) inconnu",
+            es: "Estado desconocido de \(kind)"
+        )
+    }
 
     private static var supportsUserNotificationCenter: Bool {
         // Non-.app processes (such as `xctest` or CLI tools with embedded Info.plist) can have a
@@ -28,6 +68,7 @@ public enum PermissionChecker {
         for permission: PermissionKind,
         protectionScope: GrantProtectionScope = .overrideSystemProtection,
         targetBundleIdentifiers: [String] = [],
+        locale: GrantLocale = .system,
         registry: PermissionRegistry = .shared
     ) async -> PermissionAuthorizationStatus {
         if let probe = registry.statusProbe(for: permission) {
@@ -39,7 +80,8 @@ public enum PermissionChecker {
             return accessibilityStatus(
                 protectionScope: protectionScope,
                 targetBundleIdentifiers: targetBundleIdentifiers,
-                prompt: false
+                prompt: false,
+                locale: locale
             )
 
         case .fullDiskAccess:
@@ -52,52 +94,68 @@ public enum PermissionChecker {
             return CGPreflightScreenCaptureAccess() ? .granted : .notDetermined
 
         case .loginItem:
-            return mapSMStatus(SMAppService.mainApp.status)
+            return mapSMStatus(SMAppService.mainApp.status, locale: locale)
 
         case .backgroundService, .finderExtension, .appManagement, .developerTools, .custom:
-            return .unavailable("No public status probe")
+            return .unavailable(
+                GrantStrings.text(
+                    locale: locale,
+                    en: "No public status probe",
+                    zhHans: "无公开状态检测接口",
+                    zhHant: "無公開狀態偵測介面",
+                    ja: "公開ステータス確認 API がありません",
+                    ko: "공개 상태 확인 API 없음",
+                    de: "Keine öffentliche Statusabfrage",
+                    fr: "Aucune vérification publique disponible",
+                    es: "Sin comprobación pública disponible"
+                )
+            )
 
         case .automation(let targetBundleID, _):
             // `AEDeterminePermissionToAutomateTarget` must NOT run on the main thread;
             // calling it on `@MainActor` can fail/block instead of presenting the prompt.
             return await Task.detached(priority: .userInitiated) {
-                automationStatus(bundleIdentifier: targetBundleID, prompt: false)
+                automationStatus(bundleIdentifier: targetBundleID, prompt: false, locale: locale)
             }.value
 
         case .notifications:
             guard supportsUserNotificationCenter else {
-                return .unavailable("Notifications require a bundled .app process")
+                return .unavailable(notificationsBundleMessage(locale: locale))
             }
             let settings = await UNUserNotificationCenter.current().notificationSettings()
             switch settings.authorizationStatus {
             case .authorized, .provisional, .ephemeral: return .granted
             case .denied: return .denied
             case .notDetermined: return .notDetermined
-            @unknown default: return .unavailable("Unknown notification status")
+            @unknown default:
+                let label = GrantStrings.permissionDisplayName(for: .notifications, osProfile: .detect(), locale: locale)
+                return .unavailable(unknownStatusMessage(label, locale: locale))
             }
 
         case .camera:
-            return mapAVStatus(AVCaptureDevice.authorizationStatus(for: .video))
+            return mapAVStatus(AVCaptureDevice.authorizationStatus(for: .video), locale: locale)
 
         case .microphone:
-            return mapAVStatus(AVCaptureDevice.authorizationStatus(for: .audio))
+            return mapAVStatus(AVCaptureDevice.authorizationStatus(for: .audio), locale: locale)
 
         case .bluetooth:
-            return mapCBStatus(CBManager.authorization)
+            return mapCBStatus(CBManager.authorization, locale: locale)
 
         case .calendars:
-            return mapEKStatus(EKEventStore.authorizationStatus(for: .event))
+            return mapEKStatus(EKEventStore.authorizationStatus(for: .event), locale: locale)
 
         case .reminders:
-            return mapEKStatus(EKEventStore.authorizationStatus(for: .reminder))
+            return mapEKStatus(EKEventStore.authorizationStatus(for: .reminder), locale: locale)
 
         case .contacts:
             switch CNContactStore.authorizationStatus(for: .contacts) {
             case .authorized: return .granted
             case .denied: return .denied
-            case .restricted: return .unavailable(Self.restrictedMessage)
+            case .restricted: return .unavailable(restrictedMessage(locale: locale))
             case .notDetermined: return .notDetermined
-            @unknown default: return .unavailable("Unknown Contacts status")
+            @unknown default:
+                let label = GrantStrings.permissionDisplayName(for: .contacts, osProfile: .detect(), locale: locale)
+                return .unavailable(unknownStatusMessage(label, locale: locale))
             }
         }
     }
@@ -109,6 +167,7 @@ public enum PermissionChecker {
         for permission: PermissionKind,
         protectionScope: GrantProtectionScope = .overrideSystemProtection,
         targetBundleIdentifiers: [String] = [],
+        locale: GrantLocale = .system,
         registry: PermissionRegistry = .shared
     ) async -> PermissionAuthorizationStatus {
         let nativeResult: PermissionAuthorizationStatus
@@ -118,7 +177,8 @@ public enum PermissionChecker {
             nativeResult = accessibilityStatus(
                 protectionScope: protectionScope,
                 targetBundleIdentifiers: targetBundleIdentifiers,
-                prompt: true
+                prompt: true,
+                locale: locale
             )
 
         case .inputMonitoring:
@@ -130,14 +190,14 @@ public enum PermissionChecker {
         case .loginItem:
             let current = SMAppService.mainApp.status
             if current == .enabled || current == .requiresApproval {
-                nativeResult = mapSMStatus(current)
+                nativeResult = mapSMStatus(current, locale: locale)
             } else {
                 do {
                     try SMAppService.mainApp.register()
-                    nativeResult = mapSMStatus(SMAppService.mainApp.status)
+                    nativeResult = mapSMStatus(SMAppService.mainApp.status, locale: locale)
                 } catch let nsError as NSError {
                     if nsError.code == kSMErrorAlreadyRegistered {
-                        nativeResult = mapSMStatus(SMAppService.mainApp.status)
+                        nativeResult = mapSMStatus(SMAppService.mainApp.status, locale: locale)
                     } else if nsError.code == kSMErrorLaunchDeniedByUser {
                         nativeResult = .denied
                     } else {
@@ -148,12 +208,12 @@ public enum PermissionChecker {
 
         case .automation(let targetBundleID, _):
             nativeResult = await Task.detached(priority: .userInitiated) {
-                automationStatus(bundleIdentifier: targetBundleID, prompt: true)
+                automationStatus(bundleIdentifier: targetBundleID, prompt: true, locale: locale)
             }.value
 
         case .notifications:
             guard supportsUserNotificationCenter else {
-                nativeResult = .unavailable("Notifications require a bundled .app process")
+                nativeResult = .unavailable(notificationsBundleMessage(locale: locale))
                 break
             }
             do {
@@ -175,9 +235,9 @@ public enum PermissionChecker {
         case .bluetooth:
             let current = CBManager.authorization
             if current != .notDetermined {
-                nativeResult = mapCBStatus(current)
+                nativeResult = mapCBStatus(current, locale: locale)
             } else {
-                nativeResult = await BluetoothPermissionRequester.requestAuthorization()
+                nativeResult = await BluetoothPermissionRequester.requestAuthorization(locale: locale)
             }
 
         case .calendars:
@@ -186,7 +246,7 @@ public enum PermissionChecker {
                 do {
                     nativeResult = try await store.requestFullAccessToEvents() ? .granted : .denied
                 } catch {
-                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .event))
+                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .event), locale: locale)
                     if current == .denied {
                         nativeResult = .denied
                     } else if case .unavailable = current {
@@ -209,7 +269,7 @@ public enum PermissionChecker {
                     }
                     nativeResult = granted ? .granted : .denied
                 } catch {
-                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .event))
+                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .event), locale: locale)
                     if current == .denied {
                         nativeResult = .denied
                     } else if case .unavailable = current {
@@ -226,7 +286,7 @@ public enum PermissionChecker {
                 do {
                     nativeResult = try await store.requestFullAccessToReminders() ? .granted : .denied
                 } catch {
-                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .reminder))
+                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .reminder), locale: locale)
                     if current == .denied {
                         nativeResult = .denied
                     } else if case .unavailable = current {
@@ -249,7 +309,7 @@ public enum PermissionChecker {
                     }
                     nativeResult = granted ? .granted : .denied
                 } catch {
-                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .reminder))
+                    let current = mapEKStatus(EKEventStore.authorizationStatus(for: .reminder), locale: locale)
                     if current == .denied {
                         nativeResult = .denied
                     } else if case .unavailable = current {
@@ -267,7 +327,7 @@ public enum PermissionChecker {
             } catch {
                 let status = CNContactStore.authorizationStatus(for: .contacts)
                 if status == .restricted {
-                    nativeResult = .unavailable(Self.restrictedMessage)
+                    nativeResult = .unavailable(restrictedMessage(locale: locale))
                 } else if status == .denied || (error as? CNError)?.code == .authorizationDenied {
                     nativeResult = .denied
                 } else {
@@ -280,6 +340,7 @@ public enum PermissionChecker {
                 for: permission,
                 protectionScope: protectionScope,
                 targetBundleIdentifiers: targetBundleIdentifiers,
+                locale: locale,
                 registry: registry
             )
         }
@@ -295,7 +356,8 @@ public enum PermissionChecker {
     private static func accessibilityStatus(
         protectionScope: GrantProtectionScope,
         targetBundleIdentifiers: [String],
-        prompt: Bool
+        prompt: Bool,
+        locale: GrantLocale
     ) -> PermissionAuthorizationStatus {
         // Per-app Accessibility scoping was introduced in macOS 27.3; earlier systems only expose
         // global Accessibility trust. Load the 27.3+ constants dynamically so source builds still
@@ -314,7 +376,19 @@ public enum PermissionChecker {
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
                 guard !filtered.isEmpty else {
-                    return .unavailable("No target bundle identifiers specified")
+                    return .unavailable(
+                        GrantStrings.text(
+                            locale: locale,
+                            en: "No target bundle identifiers specified",
+                            zhHans: "未指定目标应用 Bundle ID",
+                            zhHant: "未指定目標 App 的 Bundle ID",
+                            ja: "対象の Bundle ID が指定されていません",
+                            ko: "대상 번들 ID가 지정되지 않음",
+                            de: "Keine Ziel-Bundle-IDs angegeben",
+                            fr: "Aucun identifiant de bundle cible indiqué",
+                            es: "No se especificaron identificadores de paquete"
+                        )
+                    )
                 }
                 options[targetKey] = filtered
             }
@@ -352,7 +426,7 @@ public enum PermissionChecker {
         return false
     }
 
-    private static func automationStatus(bundleIdentifier: String, prompt: Bool) -> PermissionAuthorizationStatus {
+    private static func automationStatus(bundleIdentifier: String, prompt: Bool, locale: GrantLocale) -> PermissionAuthorizationStatus {
         var target = AEAddressDesc()
         let createStatus = bundleIdentifier.withCString { cString in
             AECreateDesc(DescType(typeApplicationBundleID), cString, bundleIdentifier.utf8.count, &target)
@@ -376,49 +450,63 @@ public enum PermissionChecker {
         case OSStatus(errAEEventWouldRequireUserConsent):
             return .notDetermined
         case OSStatus(procNotFound):
-            return .unavailable("Target application is not running (OSStatus -600)")
+            return .unavailable(
+                GrantStrings.text(
+                    locale: locale,
+                    en: "Target application is not running (OSStatus -600)",
+                    zhHans: "目标应用未运行（OSStatus -600）",
+                    zhHant: "目標 App 未執行（OSStatus -600）",
+                    ja: "対象アプリが起動していません（OSStatus -600）",
+                    ko: "대상 앱이 실행 중이 아님(OSStatus -600)",
+                    de: "Ziel-App läuft nicht (OSStatus -600)",
+                    fr: "L’app cible n’est pas ouverte (OSStatus -600)",
+                    es: "La app de destino no está abierta (OSStatus -600)"
+                )
+            )
         default:
             return .unavailable("OSStatus \(status)")
         }
     }
 
-    private static func mapSMStatus(_ status: SMAppService.Status) -> PermissionAuthorizationStatus {
+    private static func mapSMStatus(_ status: SMAppService.Status, locale: GrantLocale) -> PermissionAuthorizationStatus {
         switch status {
         case .enabled: .granted
         case .requiresApproval: .requiresApproval
         case .notRegistered, .notFound: .notDetermined
-        @unknown default: .unavailable("Unknown SMAppService status")
+        @unknown default: .unavailable(unknownStatusMessage("SMAppService", locale: locale))
         }
     }
 
-    private static func mapAVStatus(_ status: AVAuthorizationStatus) -> PermissionAuthorizationStatus {
+    private static func mapAVStatus(_ status: AVAuthorizationStatus, locale: GrantLocale) -> PermissionAuthorizationStatus {
         switch status {
         case .authorized: .granted
         case .denied: .denied
-        case .restricted: .unavailable(Self.restrictedMessage)
+        case .restricted: .unavailable(restrictedMessage(locale: locale))
         case .notDetermined: .notDetermined
-        @unknown default: .unavailable("Unknown AV status")
+        @unknown default: .unavailable(unknownStatusMessage("AV", locale: locale))
         }
     }
 
-    private static func mapCBStatus(_ status: CBManagerAuthorization) -> PermissionAuthorizationStatus {
+    fileprivate static func mapCBStatus(_ status: CBManagerAuthorization, locale: GrantLocale) -> PermissionAuthorizationStatus {
         switch status {
         case .allowedAlways: return .granted
         case .denied: return .denied
-        case .restricted: return .unavailable(Self.restrictedMessage)
+        case .restricted: return .unavailable(restrictedMessage(locale: locale))
         case .notDetermined: return .notDetermined
-        @unknown default: return .unavailable("Unknown Bluetooth status")
+        @unknown default:
+            let label = GrantStrings.permissionDisplayName(for: .bluetooth, osProfile: .detect(), locale: locale)
+            return .unavailable(unknownStatusMessage(label, locale: locale))
         }
     }
 
-    private static func mapEKStatus(_ status: EKAuthorizationStatus) -> PermissionAuthorizationStatus {
+    private static func mapEKStatus(_ status: EKAuthorizationStatus, locale: GrantLocale) -> PermissionAuthorizationStatus {
         switch status {
         case .authorized, .fullAccess: return .granted
         case .writeOnly: return .requiresApproval
         case .denied: return .denied
-        case .restricted: return .unavailable(Self.restrictedMessage)
+        case .restricted: return .unavailable(restrictedMessage(locale: locale))
         case .notDetermined: return .notDetermined
-        @unknown default: return .unavailable("Unknown EventKit status")
+        @unknown default: return .unavailable(unknownStatusMessage("EventKit", locale: locale))
         }
     }
 }
@@ -430,9 +518,15 @@ private final class BluetoothPermissionRequester: NSObject, CBCentralManagerDele
     private var manager: CBCentralManager?
     private var continuation: CheckedContinuation<PermissionAuthorizationStatus, Never>?
     private var pollTask: Task<Void, Never>?
+    private let locale: GrantLocale
 
-    static func requestAuthorization() async -> PermissionAuthorizationStatus {
-        let requester = BluetoothPermissionRequester()
+    private init(locale: GrantLocale) {
+        self.locale = locale
+        super.init()
+    }
+
+    static func requestAuthorization(locale: GrantLocale) async -> PermissionAuthorizationStatus {
+        let requester = BluetoothPermissionRequester(locale: locale)
         return await requester.start()
     }
 
@@ -478,21 +572,28 @@ private final class BluetoothPermissionRequester: NSObject, CBCentralManagerDele
             }
         } else if state == .unsupported {
             Task { @MainActor [weak self] in
-                self?.finish(with: .unavailable("Bluetooth is unsupported on this Mac"))
+                guard let self else { return }
+                self.finish(
+                    with: .unavailable(
+                        GrantStrings.text(
+                            locale: self.locale,
+                            en: "Bluetooth is unsupported on this Mac",
+                            zhHans: "此 Mac 不支持蓝牙",
+                            zhHant: "此 Mac 不支援藍牙",
+                            ja: "この Mac は Bluetooth に非対応です",
+                            ko: "이 Mac에서는 Bluetooth를 지원하지 않음",
+                            de: "Bluetooth wird auf diesem Mac nicht unterstützt",
+                            fr: "Bluetooth n’est pas pris en charge sur ce Mac",
+                            es: "Bluetooth no es compatible con este Mac"
+                        )
+                    )
+                )
             }
         }
     }
 
     private func finish(with auth: CBManagerAuthorization) {
-        let status: PermissionAuthorizationStatus
-        switch auth {
-        case .allowedAlways: status = .granted
-        case .denied: status = .denied
-        case .restricted: status = .unavailable("Restricted by system policy")
-        case .notDetermined: status = .notDetermined
-        @unknown default: status = .unavailable("Unknown Bluetooth status")
-        }
-        finish(with: status)
+        finish(with: PermissionChecker.mapCBStatus(auth, locale: locale))
     }
 
     private func finish(with status: PermissionAuthorizationStatus) {

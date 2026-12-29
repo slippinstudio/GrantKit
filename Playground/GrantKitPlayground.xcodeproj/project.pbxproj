@@ -10,6 +10,7 @@
 		A10000010000000000000001 /* GrantKitPlaygroundApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* GrantKitPlaygroundApp.swift */; };
 		A10000020000000000000001 /* PlaygroundContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* PlaygroundContentView.swift */; };
 		A10000030000000000000001 /* GrantKit in Frameworks */ = {isa = PBXBuildFile; productRef = C10000010000000000000001 /* GrantKit */; };
+		A10000040000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000001 /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +22,7 @@
 		B10000050000000000000001 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		B10000070000000000000001 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		B10000060000000000000001 /* .. */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = GrantKit; path = ..; sourceTree = "<group>"; };
+		B10000080000000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -51,6 +53,7 @@
 				B10000010000000000000001 /* GrantKitPlaygroundApp.swift */,
 				B10000020000000000000001 /* PlaygroundContentView.swift */,
 				B10000030000000000000001 /* Info.plist */,
+				B10000080000000000000001 /* InfoPlist.xcstrings */,
 				B10000040000000000000001 /* GrantKitPlayground.entitlements */,
 			);
 			path = App;
@@ -113,6 +116,12 @@
 			knownRegions = (
 				en,
 				"zh-Hans",
+				"zh-Hant",
+				ja,
+				ko,
+				de,
+				fr,
+				es,
 				Base,
 			);
 			mainGroup = E10000000000000000000001;
@@ -133,6 +142,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000040000000000000001 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

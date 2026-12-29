@@ -12,13 +12,53 @@ public enum PermissionCategory: String, CaseIterable, Codable, Sendable, Identif
     public func title(locale: GrantLocale = .system) -> String {
         switch self {
         case .systemControl:
-            return GrantStrings.text(locale: locale, zh: "系统控制与保护", en: "System Control & Protection")
+            return GrantStrings.text(
+                locale: locale,
+                en: "System Control & Protection",
+                zhHans: "系统控制与保护",
+                zhHant: "系統控制與防護",
+                ja: "システム制御と保護",
+                ko: "시스템 제어 및 보호",
+                de: "Systemsteuerung & Schutz",
+                fr: "Contrôle et protection système",
+                es: "Control y protección del sistema"
+            )
         case .privacyData:
-            return GrantStrings.text(locale: locale, zh: "隐私与数据访问", en: "Privacy & Data Access")
+            return GrantStrings.text(
+                locale: locale,
+                en: "Privacy & Data Access",
+                zhHans: "隐私与数据访问",
+                zhHant: "隱私權與資料取用",
+                ja: "プライバシーとデータアクセス",
+                ko: "개인정보 보호 및 데이터 접근",
+                de: "Datenschutz & Datenzugriff",
+                fr: "Confidentialité et données",
+                es: "Privacidad y acceso a datos"
+            )
         case .backgroundAndExtensions:
-            return GrantStrings.text(locale: locale, zh: "登录项与扩展", en: "Login Items & Extensions")
+            return GrantStrings.text(
+                locale: locale,
+                en: "Login Items & Extensions",
+                zhHans: "登录项与扩展",
+                zhHant: "登入項目與延伸功能",
+                ja: "ログイン項目と機能拡張",
+                ko: "로그인 항목 및 확장 프로그램",
+                de: "Anmeldeobjekte & Erweiterungen",
+                fr: "Ouverture et extensions",
+                es: "Ítems de inicio y extensiones"
+            )
         case .hardwareAndPrompts:
-            return GrantStrings.text(locale: locale, zh: "硬件与系统弹窗", en: "Hardware & Prompts")
+            return GrantStrings.text(
+                locale: locale,
+                en: "Hardware & Prompts",
+                zhHans: "硬件与系统弹窗",
+                zhHant: "硬體與系統提示",
+                ja: "ハードウェアとプロンプト",
+                ko: "하드웨어 및 알림창",
+                de: "Hardware & Abfragen",
+                fr: "Matériel et invites",
+                es: "Hardware y avisos"
+            )
         }
     }
 }
@@ -27,25 +67,31 @@ public enum PermissionCategory: String, CaseIterable, Codable, Sendable, Identif
 public struct CustomPermissionDescriptor: Hashable, Codable, Sendable {
     public let id: String
     public let category: PermissionCategory
-    public let displayNameZh: String
-    public let displayNameEn: String
+    public let defaultDisplayName: String
+    public let localizedDisplayNames: [GrantLanguage: String]
     public let systemImage: String
     public let settingsURLString: String?
 
     public init(
         id: String,
         category: PermissionCategory = .privacyData,
-        displayNameZh: String,
-        displayNameEn: String,
+        defaultDisplayName: String,
+        localizedDisplayNames: [GrantLanguage: String] = [:],
         systemImage: String = "lock.shield",
         settingsURLString: String? = nil
     ) {
         self.id = id
         self.category = category
-        self.displayNameZh = displayNameZh
-        self.displayNameEn = displayNameEn
+        self.defaultDisplayName = defaultDisplayName
+        self.localizedDisplayNames = localizedDisplayNames
         self.systemImage = systemImage
         self.settingsURLString = settingsURLString
+    }
+
+    public func displayName(for locale: GrantLocale) -> String {
+        localizedDisplayNames[locale.resolvedLanguage]
+            ?? localizedDisplayNames[.en]
+            ?? defaultDisplayName
     }
 }
 

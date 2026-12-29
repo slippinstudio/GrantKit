@@ -1,0 +1,474 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Automation, um Berechtigungsabfragen für Apple Events zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Automation to test Apple Events permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Automatización para probar los avisos de permisos de Apple Events."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise l’automatisation pour tester les demandes d’autorisation Apple Events."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground は Apple Events の権限プロンプトをテストするためにオートメーションを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 Apple Events 권한 요청을 테스트하기 위해 자동화를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用自动化来测试 Apple 事件权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用自動化來測試 Apple 事件權限提示。"
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground prüft den Bluetooth-Berechtigungsstatus zu Testzwecken."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground checks Bluetooth permission status for testing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground comprueba el estado del permiso de Bluetooth para pruebas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground vérifie l’état de l’autorisation Bluetooth pour les tests."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground はテストのために Bluetooth 権限の状態を確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 테스트를 위해 Bluetooth 권한 상태를 확인합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 检查蓝牙权限状态以用于测试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 檢查藍牙權限狀態以用於測試。"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Kalender, um Kalender-Berechtigungsabfragen zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Calendars to test calendar permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Calendarios para probar los avisos de permisos de calendario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise Calendriers pour tester les demandes d’autorisation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground はカレンダーの権限プロンプトをテストするためにカレンダーを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 캘린더 권한 요청을 테스트하기 위해 캘린더를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用日历来测试日历权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用行事曆來測試行事曆權限提示。"
+          }
+        }
+      }
+    },
+    "NSCalendarsUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Kalender, um Kalender-Berechtigungsabfragen unter macOS 13 zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Calendars to test calendar permission prompts on macOS 13."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Calendarios para probar los avisos de permisos en macOS 13."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise Calendriers pour tester les autorisations sous macOS 13."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground は macOS 13 でカレンダー権限プロンプトをテストするために使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 macOS 13에서 캘린더 권한 요청을 테스트하기 위해 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用日历来测试 macOS 13 上的日历权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用行事曆來測試 macOS 13 上的行事曆權限提示。"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet die Kamera, um Kamera-Berechtigungsabfragen zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses the camera to test camera permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa la cámara para probar los avisos de permisos de cámara."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise la caméra pour tester les demandes d’autorisation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground はカメラの権限プロンプトをテストするためにカメラを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 카메라 권한 요청을 테스트하기 위해 카메라를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用摄像头来测试摄像头权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用相機來測試相機權限提示。"
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Kontakte, um Kontakte-Berechtigungsabfragen zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Contacts to test contacts permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Contactos para probar los avisos de permisos de contactos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise Contacts pour tester les demandes d’autorisation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground は連絡先の権限プロンプトをテストするために連絡先を使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 연락처 권한 요청을 테스트하기 위해 연락처를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用联系人来测试联系人权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用聯絡人來測試聯絡人權限提示。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet das Mikrofon, um Mikrofon-Berechtigungsabfragen zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses the microphone to test microphone permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa el micrófono para probar los avisos de permisos de micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise le micro pour tester les demandes d’autorisation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground はマイクの権限プロンプトをテストするためにマイクを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 마이크 권한 요청을 테스트하기 위해 마이크를 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用麦克风来测试麦克风权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用麥克風來測試麥克風權限提示。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Erinnerungen, um Erinnerungen-Berechtigungsabfragen zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Reminders to test reminders permission prompts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Recordatorios para probar los avisos de permisos de recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise Rappels pour tester les demandes d’autorisation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground はリマインダーの権限プロンプトをテストするためにリマインダーを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 미리 알림 권한 요청을 테스트하기 위해 미리 알림을 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用提醒事项来测试提醒事项权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用提醒事項來測試提醒事項權限提示。"
+          }
+        }
+      }
+    },
+    "NSRemindersUsageDescription" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground verwendet Erinnerungen, um Erinnerungen-Berechtigungsabfragen unter macOS 13 zu testen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground uses Reminders to test reminders permission prompts on macOS 13."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground usa Recordatorios para probar los avisos de permisos en macOS 13."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground utilise Rappels pour tester les autorisations sous macOS 13."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground は macOS 13 でリマインダー権限プロンプトをテストするために使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground는 macOS 13에서 미리 알림 권한 요청을 테스트하기 위해 사용합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用提醒事项来测试 macOS 13 上的提醒事项权限弹窗。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GrantKit Playground 使用提醒事項來測試 macOS 13 上的提醒事項權限提示。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

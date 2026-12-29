@@ -73,8 +73,14 @@ public struct CompanionGuideView: View {
         let current = min(activeStepIndex + 1, total)
         return GrantStrings.text(
             locale: locale,
-            zh: "第 \(current) / \(total) 步",
-            en: "Step \(current) / \(total)"
+            en: "Step \(current) / \(total)",
+            zhHans: "第 \(current) / \(total) 步",
+            zhHant: "第 \(current) / \(total) 步",
+            ja: "ステップ \(current) / \(total)",
+            ko: "\(current) / \(total)단계",
+            de: "Schritt \(current) / \(total)",
+            fr: "Étape \(current) / \(total)",
+            es: "Paso \(current) / \(total)"
         )
     }
 
@@ -143,7 +149,20 @@ public struct CompanionGuideView: View {
                let onManualComplete {
                 HStack {
                     Spacer()
-                    Button(GrantStrings.text(locale: locale, zh: "我已完成", en: "Done"), action: onManualComplete)
+                    Button(
+                        GrantStrings.text(
+                            locale: locale,
+                            en: "Done",
+                            zhHans: "我已完成",
+                            zhHant: "我已完成",
+                            ja: "完了",
+                            ko: "완료",
+                            de: "Fertig",
+                            fr: "Terminé",
+                            es: "Aceptar"
+                        ),
+                        action: onManualComplete
+                    )
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                 }
@@ -181,6 +200,8 @@ public struct CompanionGuideView: View {
                 Text(plan.systemPaneTitle)
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                    .help(plan.systemPaneTitle)
                 HStack(spacing: 6) {
                     Text(plan.osProfile.displayName(locale: locale))
                         .font(.system(size: 10, weight: .medium))
@@ -201,7 +222,19 @@ public struct CompanionGuideView: View {
                     .foregroundStyle(.secondary.opacity(0.75))
             }
             .buttonStyle(.plain)
-            .help(GrantStrings.text(locale: locale, zh: "关闭引导", en: "Close guide"))
+            .help(
+                GrantStrings.text(
+                    locale: locale,
+                    en: "Close guide",
+                    zhHans: "关闭引导",
+                    zhHant: "關閉引導",
+                    ja: "ガイドを閉じる",
+                    ko: "안내 닫기",
+                    de: "Anleitung schließen",
+                    fr: "Fermer le guide",
+                    es: "Cerrar guía"
+                )
+            )
         }
     }
 
@@ -214,8 +247,28 @@ public struct CompanionGuideView: View {
             bannerPill(icon: "hourglass", color: .blue, title: text, detail: nil)
         case .guiding(let current, let total, let settingsVisible, _):
             let title = settingsVisible
-                ? GrantStrings.text(locale: locale, zh: "请按步骤操作（第 \(current)/\(total) 步）", en: "Follow step \(current) of \(total) in Settings")
-                : GrantStrings.text(locale: locale, zh: "引导中：共 \(total) 步，当前第 \(current) 步", en: "Guiding: step \(current) of \(total)")
+                ? GrantStrings.text(
+                    locale: locale,
+                    en: "Follow step \(current) of \(total) in Settings",
+                    zhHans: "请按步骤操作（第 \(current)/\(total) 步）",
+                    zhHant: "請依步驟操作（第 \(current)/\(total) 步）",
+                    ja: "設定で手順 \(current)/\(total) を実行",
+                    ko: "설정에서 \(current)/\(total)단계 진행",
+                    de: "Schritt \(current) von \(total) in Einstellungen",
+                    fr: "Suivez l’étape \(current)/\(total) dans Réglages",
+                    es: "Sigue el paso \(current) de \(total) en Ajustes"
+                )
+                : GrantStrings.text(
+                    locale: locale,
+                    en: "Guiding: step \(current) of \(total)",
+                    zhHans: "引导中：共 \(total) 步，当前第 \(current) 步",
+                    zhHant: "引導中：共 \(total) 步，目前第 \(current) 步",
+                    ja: "ガイド中：\(current)/\(total) ステップ",
+                    ko: "안내 중: \(total)단계 중 \(current)단계",
+                    de: "Anleitung: Schritt \(current) von \(total)",
+                    fr: "Guide : étape \(current) sur \(total)",
+                    es: "Guía: paso \(current) de \(total)"
+                )
             bannerPill(icon: "sparkles", color: .accentColor, title: title, detail: nil)
         case .granted(let text):
             bannerPill(icon: "checkmark.circle.fill", color: .green, title: text, detail: nil)
@@ -239,6 +292,8 @@ public struct CompanionGuideView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(color)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                    .help(title)
                 Spacer()
             }
             if let detail {
@@ -264,8 +319,8 @@ public struct CompanionGuideView: View {
         Text(currentStep?.detail ?? "")
             .font(.system(size: 11))
             .foregroundStyle(.primary.opacity(0.86))
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .topLeading)
+            .lineLimit(3)
+            .frame(maxWidth: .infinity, minHeight: 54, maxHeight: 54, alignment: .topLeading)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .background(
@@ -281,6 +336,8 @@ public struct CompanionGuideView: View {
                 .foregroundStyle(.green)
             Text(message)
                 .font(.system(size: 13, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
@@ -296,11 +353,19 @@ public struct CompanionGuideView: View {
                 onPreferredSizeChanged?()
             } label: {
                 HStack(spacing: 4) {
-                    Text(GrantStrings.text(
-                        locale: locale,
-                        zh: "列表里没找到？点此手动拖入",
-                        en: "Not in list? Drag app in"
-                    ))
+                    Text(
+                        GrantStrings.text(
+                            locale: locale,
+                            en: "Not in list? Drag app in",
+                            zhHans: "列表里没找到？点此手动拖入",
+                            zhHant: "列表中找不到？按此手動拖入",
+                            ja: "一覧にありませんか？ドラッグして追加",
+                            ko: "목록에 없나요? 앱을 끌어다 놓기",
+                            de: "Nicht in der Liste? App hineinziehen",
+                            fr: "Absente de la liste ? Glissez l’app",
+                            es: "¿No aparece? Arrastra la app"
+                        )
+                    )
                     .font(.system(size: 10, weight: .medium))
                     Image(systemName: isDragFallbackExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 8.5, weight: .semibold))
@@ -326,11 +391,31 @@ public struct CompanionGuideView: View {
                     Text(appName)
                         .font(.system(size: 11.5, weight: .semibold))
                         .lineLimit(1)
-                    Text(GrantStrings.text(
-                        locale: locale,
-                        zh: isDraggingApp ? "松手即可放入系统设置列表" : "按住左键直接拖入左侧「系统设置」列表",
-                        en: isDraggingApp ? "Release inside System Settings list" : "Drag straight into System Settings list"
-                    ))
+                    Text(
+                        isDraggingApp
+                            ? GrantStrings.text(
+                                locale: locale,
+                                en: "Release inside System Settings list",
+                                zhHans: "松手即可放入系统设置列表",
+                                zhHant: "放開即可放入系統設定列表",
+                                ja: "システム設定の一覧内で離してください",
+                                ko: "시스템 설정 목록 안에서 놓으세요",
+                                de: "In der Liste loslassen",
+                                fr: "Relâchez dans la liste des Réglages",
+                                es: "Suelta en la lista de Ajustes"
+                            )
+                            : GrantStrings.text(
+                                locale: locale,
+                                en: "Drag straight into System Settings list",
+                                zhHans: "按住左键直接拖入左侧「系统设置」列表",
+                                zhHant: "按住左鍵直接拖入左側「系統設定」列表",
+                                ja: "システム設定の一覧へ直接ドラッグ",
+                                ko: "시스템 설정 목록으로 바로 끌어다 놓기",
+                                de: "Direkt in die Einstellungsliste ziehen",
+                                fr: "Glissez dans la liste des Réglages Système",
+                                es: "Arrastra a la lista de Ajustes del Sistema"
+                            )
+                    )
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -390,6 +475,7 @@ public struct CompanionGuideView: View {
                             .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(isSelected ? .primary : .secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.horizontal, 9)
@@ -406,14 +492,40 @@ public struct CompanionGuideView: View {
 
     private var footerSection: some View {
         HStack(spacing: 8) {
-            Button(GrantStrings.text(locale: locale, zh: "重新打开设置", en: "Reopen Settings"), action: onReopenSettings)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+            Button(
+                GrantStrings.text(
+                    locale: locale,
+                    en: "Reopen Settings",
+                    zhHans: "重新打开设置",
+                    zhHant: "重新打開設定",
+                    ja: "設定を再度開く",
+                    ko: "설정 다시 열기",
+                    de: "Einstellungen erneut öffnen",
+                    fr: "Rouvrir les Réglages",
+                    es: "Volver a abrir Ajustes"
+                ),
+                action: onReopenSettings
+            )
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
 
             if plan.canAutoVerify {
-                Button(GrantStrings.text(locale: locale, zh: "重新检查", en: "Recheck"), action: onRecheck)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                Button(
+                    GrantStrings.text(
+                        locale: locale,
+                        en: "Recheck",
+                        zhHans: "重新检查",
+                        zhHant: "重新檢查",
+                        ja: "再確認",
+                        ko: "다시 확인",
+                        de: "Erneut prüfen",
+                        fr: "Revérifier",
+                        es: "Comprobar de nuevo"
+                    ),
+                    action: onRecheck
+                )
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
 
             Spacer()

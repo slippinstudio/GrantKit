@@ -168,10 +168,23 @@ public enum SystemSettingsWindowTracker {
                 continue
             }
 
+            let knownSettingsOwnerNames: Set<String> = [
+                "System Settings",
+                "系统设置",
+                "系統設定",
+                "システム設定",
+                "시스템 설정",
+                "Systemeinstellungen",
+                "Réglages Système",
+                "Ajustes del Sistema",
+                "System Preferences"
+            ]
+            let normalizedOwnerName = ownerName
+                .replacingOccurrences(of: "\u{00AD}", with: "")
+                .replacingOccurrences(of: "\u{00A0}", with: " ")
+                .replacingOccurrences(of: "\u{202F}", with: " ")
             let isMainApp = ownerPID.map { settingsPIDs.contains($0) } == true
-                || ownerName == "System Settings"
-                || ownerName == "系统设置"
-                || ownerName == "System Preferences"
+                || knownSettingsOwnerNames.contains(normalizedOwnerName)
             let isRelated = isMainApp || ownerPID.map { settingsRelatedPIDs.contains($0) } == true
             guard isRelated else { continue }
 

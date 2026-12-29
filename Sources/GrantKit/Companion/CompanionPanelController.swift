@@ -212,8 +212,14 @@ public final class CompanionPanelController: ObservableObject {
         state.sessionState = .preparing(
             statusText: GrantStrings.text(
                 locale: resolvedLocale,
-                zh: "正在准备引导与系统设置…",
-                en: "Preparing guide and System Settings..."
+                en: "Preparing guide and System Settings…",
+                zhHans: "正在准备引导与系统设置…",
+                zhHant: "正在準備引導與系統設定…",
+                ja: "ガイドとシステム設定を準備中…",
+                ko: "안내 및 시스템 설정 준비 중…",
+                de: "Anleitung und Systemeinstellungen vorbereiten …",
+                fr: "Préparation du guide et des Réglages Système…",
+                es: "Preparando guía y Ajustes del Sistema…"
             )
         )
 
@@ -227,6 +233,7 @@ public final class CompanionPanelController: ObservableObject {
                         for: permission,
                         protectionScope: protectionScope,
                         targetBundleIdentifiers: targetBundleIdentifiers,
+                        locale: resolvedLocale,
                         registry: registryRef
                     )
                     guard !Task.isCancelled,
@@ -296,6 +303,7 @@ public final class CompanionPanelController: ObservableObject {
                         for: permission,
                         protectionScope: protectionScope,
                         targetBundleIdentifiers: targetBundleIdentifiers,
+                        locale: resolvedLocale,
                         registry: registryRef
                     )
                     guard !Task.isCancelled,
@@ -354,6 +362,7 @@ public final class CompanionPanelController: ObservableObject {
                         for: permission,
                         protectionScope: protectionScope,
                         targetBundleIdentifiers: targetBundleIdentifiers,
+                        locale: resolvedLocale,
                         registry: registryRef
                     )
                     guard !Task.isCancelled,
@@ -371,6 +380,7 @@ public final class CompanionPanelController: ObservableObject {
                             for: permission,
                             protectionScope: protectionScope,
                             targetBundleIdentifiers: targetBundleIdentifiers,
+                            locale: resolvedLocale,
                             registry: registryRef
                         )
                         guard !Task.isCancelled,
@@ -409,6 +419,7 @@ public final class CompanionPanelController: ObservableObject {
                         for: permission,
                         protectionScope: protectionScope,
                         targetBundleIdentifiers: targetBundleIdentifiers,
+                        locale: resolvedLocale,
                         registry: registryRef
                     )
                     guard !Task.isCancelled,
@@ -462,8 +473,14 @@ public final class CompanionPanelController: ObservableObject {
                 .systemError(
                     GrantStrings.text(
                         locale: state.locale,
-                        zh: "无法打开系统设置对应页面，请手动打开「系统设置」前往「\(state.plan.systemPaneTitle)」。",
-                        en: "Could not open System Settings automatically. Please open System Settings and navigate to \(state.plan.systemPaneTitle)."
+                        en: "Could not open System Settings automatically. Please open System Settings and navigate to \(state.plan.systemPaneTitle).",
+                        zhHans: "无法打开系统设置对应页面，请手动打开「系统设置」前往「\(state.plan.systemPaneTitle)」。",
+                        zhHant: "無法自動開啟系統設定，請手動開啟「系統設定」並前往「\(state.plan.systemPaneTitle)」。",
+                        ja: "システム設定を自動で開けませんでした。システム設定から「\(state.plan.systemPaneTitle)」を開いてください。",
+                        ko: "시스템 설정을 자동으로 열 수 없습니다. 시스템 설정에서 ‘\(state.plan.systemPaneTitle)’(으)로 이동하세요.",
+                        de: "Systemeinstellungen konnten nicht geöffnet werden. Öffne manuell „\(state.plan.systemPaneTitle)“.",
+                        fr: "Impossible d’ouvrir les Réglages Système. Ouvrez-les manuellement puis allez dans « \(state.plan.systemPaneTitle) ».",
+                        es: "No se pudo abrir Ajustes del Sistema. Ábrelo manualmente y ve a «\(state.plan.systemPaneTitle)»."
                     )
                 )
             )
@@ -508,6 +525,7 @@ public final class CompanionPanelController: ObservableObject {
                 for: targetPermission,
                 protectionScope: targetScope,
                 targetBundleIdentifiers: targetBundleIDs,
+                locale: currentLocale,
                 registry: registryRef
             )
             guard !Task.isCancelled,
@@ -546,6 +564,7 @@ public final class CompanionPanelController: ObservableObject {
                     for: targetPermission,
                     protectionScope: targetScope,
                     targetBundleIdentifiers: targetBundleIDs,
+                    locale: currentLocale,
                     registry: registryRef
                 )
                 guard !Task.isCancelled,
@@ -714,8 +733,14 @@ public final class CompanionPanelController: ObservableObject {
         state.sessionState = .granted(
             statusText: GrantStrings.text(
                 locale: state.locale,
-                zh: "已成功授权，即将自动关闭",
-                en: "Authorized! Closing automatically"
+                en: "Authorized! Closing automatically",
+                zhHans: "已成功授权，即将自动关闭",
+                zhHant: "已成功授權，即將自動關閉",
+                ja: "許可されました。自動で閉じます",
+                ko: "허용되었습니다. 자동으로 닫힙니다",
+                de: "Erlaubt! Wird automatisch geschlossen",
+                fr: "Autorisé ! Fermeture automatique",
+                es: "¡Permitido! Se cerrará automáticamente"
             )
         )
         resizePanelToFitContent()
@@ -1136,6 +1161,7 @@ public final class CompanionPanelController: ObservableObject {
                 for: targetPermission,
                 protectionScope: targetScope,
                 targetBundleIdentifiers: targetBundleIDs,
+                locale: currentLocale,
                 registry: registryRef
             )
             guard !Task.isCancelled,
