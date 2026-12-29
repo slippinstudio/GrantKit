@@ -5,6 +5,14 @@ All notable changes to GrantKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-29
+
+### Changed
+- Split `PermissionRegistry.swift` into the core registry plus `Sources/GrantKit/Core/GuidancePlans/` (`BuiltInGuidancePlans`, `AccessibilityGuidancePlan`, `FullDiskAccessGuidancePlan`).
+- Split `MiniatureStageView.swift` into the public router plus `Sources/GrantKit/Stage/Scenes/` (`ProtectionOverride273Stage`, `PermissionPromptStages`, `LoginAndExtensionStages`).
+- Split `AppleSettingsStages.swift` into modular files under `Sources/GrantKit/Stage/AppleSettings/`.
+- Split `GrantKitTests.swift` by domain into `GrantKitTests+WindowTracking`, `GrantKitTests+CompanionPanel`, and `GrantKitTests+Localization`.
+
 ## [1.0.3] - 2026-12-29
 
 ### Added
