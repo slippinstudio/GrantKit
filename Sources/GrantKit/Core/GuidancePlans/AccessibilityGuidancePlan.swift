@@ -1,5 +1,3 @@
-import Foundation
-
 extension PermissionRegistry {
     static func accessibilityPlan(
         profile: OSProfile,

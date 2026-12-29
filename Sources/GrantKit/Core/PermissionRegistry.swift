@@ -20,8 +20,10 @@ public final class PermissionRegistry: @unchecked Sendable {
 
     public func register(overrideFor registryKey: String, builder: @escaping GuidancePlanBuilder) {
         lock.lock()
-        overrides[registryKey] = builder
+        let previous = overrides.updateValue(builder, forKey: registryKey)
         lock.unlock()
+        // Release replaced closure outside the lock in case its deinit re-enters this registry.
+        withExtendedLifetime(previous) {}
     }
 
     public func register(overrideFor kind: PermissionKind, builder: @escaping GuidancePlanBuilder) {
@@ -30,8 +32,9 @@ public final class PermissionRegistry: @unchecked Sendable {
 
     public func removeOverride(for registryKey: String) {
         lock.lock()
-        overrides.removeValue(forKey: registryKey)
+        let previous = overrides.removeValue(forKey: registryKey)
         lock.unlock()
+        withExtendedLifetime(previous) {}
     }
 
     public func removeOverride(for kind: PermissionKind) {
@@ -40,8 +43,9 @@ public final class PermissionRegistry: @unchecked Sendable {
 
     public func register(statusProbeFor registryKey: String, probe: @escaping PermissionStatusProbe) {
         lock.lock()
-        statusProbes[registryKey] = probe
+        let previous = statusProbes.updateValue(probe, forKey: registryKey)
         lock.unlock()
+        withExtendedLifetime(previous) {}
     }
 
     public func register(statusProbeFor kind: PermissionKind, probe: @escaping PermissionStatusProbe) {
@@ -50,8 +54,9 @@ public final class PermissionRegistry: @unchecked Sendable {
 
     public func removeStatusProbe(for registryKey: String) {
         lock.lock()
-        statusProbes.removeValue(forKey: registryKey)
+        let previous = statusProbes.removeValue(forKey: registryKey)
         lock.unlock()
+        withExtendedLifetime(previous) {}
     }
 
     public func removeStatusProbe(for kind: PermissionKind) {
