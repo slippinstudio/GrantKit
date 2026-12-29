@@ -318,14 +318,14 @@ public enum GrantFailure: Equatable, Sendable {
         case .settingsWindowNotDetected:
             return GrantStrings.text(
                 locale: locale,
-                en: "System Settings may be minimized or closed. Click Reopen Settings to dock this guide beside it.",
-                zhHans: "系统设置可能被最小化或未打开。请点击下方「重新打开设置」，引导面板会自动贴合到窗口侧边。",
-                zhHant: "系統設定可能已最小化或關閉。請按一下「重新打開設定」，引導面板會自動停靠在視窗旁。",
-                ja: "システム設定が最小化または閉じられている可能性があります。「設定を再度開く」を押すと横にドッキングします。",
-                ko: "시스템 설정이 최소화되었거나 닫혀 있을 수 있습니다. ‘설정 다시 열기’를 클릭하면 창 옆에 다시 붙습니다.",
-                de: "Die Systemeinstellungen sind eventuell geschlossen. Klicke auf „Einstellungen erneut öffnen“, um die Anleitung anzudocken.",
-                fr: "Les Réglages Système sont peut-être fermés. Cliquez sur « Rouvrir les Réglages » pour ancrer ce guide.",
-                es: "Ajustes del Sistema puede estar cerrado o minimizado. Haz clic en «Volver a abrir Ajustes» para acoplar esta guía."
+                en: "System Settings appears to be closed or minimized. Reopen System Settings to continue.",
+                zhHans: "系统设置窗口似乎已被关闭或最小化，请重新打开系统设置以继续操作。",
+                zhHant: "系統設定視窗似乎已關閉或最小化，請重新打開系統設定以繼續。",
+                ja: "システム設定が閉じているか最小化されています。システム設定を開き直して続けてください。",
+                ko: "시스템 설정 창이 닫혀 있거나 최소화되어 있습니다. 계속하려면 시스템 설정을 다시 여세요.",
+                de: "Die Systemeinstellungen sind geschlossen oder minimiert. Öffne sie erneut, um fortzufahren.",
+                fr: "Les Réglages Système semblent fermés ou réduits. Rouvrez-les pour continuer.",
+                es: "Ajustes del Sistema parece cerrado o minimizado. Vuelve a abrirlo para continuar."
             )
         case .permissionDenied:
             return GrantStrings.text(
@@ -354,14 +354,14 @@ public enum GrantFailure: Equatable, Sendable {
         case .timedOut:
             return GrantStrings.text(
                 locale: locale,
-                en: "Waiting took longer than expected. You can still finish in System Settings and click Recheck.",
-                zhHans: "等待超过预期时间，但你仍可在系统设置中完成授权，然后点击「重新检查」。",
-                zhHant: "等待時間超過預期，你仍可在系統設定中完成授權，然後按一下「重新檢查」。",
-                ja: "待機時間が長くなっています。システム設定で完了してから「再確認」を押してください。",
-                ko: "대기 시간이 길어졌습니다. 시스템 설정에서 완료한 후 ‘다시 확인’을 클릭하세요.",
-                de: "Das Warten dauert länger als erwartet. Schließe die Freigabe in den Einstellungen ab und klicke auf „Erneut prüfen“.",
-                fr: "L’attente est plus longue que prévu. Terminez dans les Réglages Système puis cliquez sur « Revérifier ».",
-                es: "La espera tardó más de lo previsto. Termina en Ajustes del Sistema y haz clic en «Comprobar de nuevo»."
+                en: "Waiting took longer than expected. You can still finish in System Settings and return to the app.",
+                zhHans: "等待超过预期时间，你仍可在系统设置中完成授权后切回应用。",
+                zhHant: "等待時間超過預期，你仍可在系統設定中完成授權後切回 App。",
+                ja: "待機時間が長くなっています。システム設定で完了してからアプリに戻ってください。",
+                ko: "대기 시간이 길어졌습니다. 시스템 설정에서 완료한 뒤 앱으로 돌아오세요.",
+                de: "Das Warten dauert länger als erwartet. Schließe die Freigabe ab und kehre zur App zurück.",
+                fr: "L’attente est plus longue que prévu. Terminez dans les Réglages Système puis revenez dans l’app.",
+                es: "La espera tardó más de lo previsto. Termina en Ajustes del Sistema y vuelve a la app."
             )
         case .requiresAppRestart:
             return GrantStrings.text(

@@ -34,6 +34,38 @@ public struct SettingsFlowSnapshot: Equatable, Sendable {
         }
         return 0
     }
+
+    /// Infers the active step index from observable System Settings window states (no privacy permissions required).
+    /// Returns `nil` when the current archetype has no unambiguous window-level signal for the observed state.
+    public func inferredStepIndex(for plan: GuidancePlan) -> Int? {
+        guard mainWindowFrame != nil, !plan.steps.isEmpty else { return nil }
+        let maxIndex = plan.steps.count - 1
+        switch plan.archetype {
+        case .protectionOverride273:
+            return inferredProtectionOverrideStepIndex.map { min($0, maxIndex) }
+        case .fullDiskAccess(let supportsDrag):
+            if plan.osProfile == .macOS27_3Plus && !supportsDrag {
+                if authDialogVisible {
+                    return min(2, maxIndex)
+                }
+                if sheetFrame != nil {
+                    return min(1, maxIndex)
+                }
+                return 0
+            }
+            if authDialogVisible && plan.steps.count >= 3 {
+                return maxIndex
+            }
+            return nil
+        case .legacyListAdd:
+            if authDialogVisible && plan.steps.count >= 3 {
+                return maxIndex
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
 }
 
 /// Vertical anchor used when docking the companion panel beside a target window.
@@ -206,12 +238,15 @@ public enum SystemSettingsWindowTracker {
             )
         }
 
+        // Embedded confirmation sheets are narrower than the System Settings window.
+        // Sandboxed NSOpenPanel runs in `com.apple.appkit.xpc.openAndSavePanelService`
+        // and is already excluded by `settingsRelatedPIDs`.
         let sheetCandidates = mainCandidates.filter { candidate in
             let sameFrame = abs(candidate.frame.origin.x - mainFrame.origin.x) < 4
                 && abs(candidate.frame.origin.y - mainFrame.origin.y) < 4
                 && abs(candidate.frame.width - mainFrame.width) < 4
                 && abs(candidate.frame.height - mainFrame.height) < 4
-            guard !sameFrame else { return false }
+            guard !sameFrame, candidate.frame.width < mainFrame.width else { return false }
             return candidate.frame.intersects(mainFrame)
         }
 

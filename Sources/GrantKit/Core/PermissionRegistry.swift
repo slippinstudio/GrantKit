@@ -740,11 +740,11 @@ public final class PermissionRegistry: @unchecked Sendable {
                 archetype: .protectionOverride273(scope: scope),
                 reassuranceNote: GrantStrings.text(
                     locale: locale,
-                    en: "Note: The red warnings in macOS 27.3 describe the maximum capability of this permission, not what \(appName) actually reads.",
-                    zhHans: "提示：macOS 27.3 列出的照片/信息等红字警告是系统对该权限理论上限的统一说明，并不代表 \(appName) 正在读取这些数据。",
-                    zhHant: "提示：macOS 27.3 顯示的紅色警告是系統對此權限上限的統一說明，不代表 \(appName) 會讀取這些資料。",
-                    ja: "注：macOS 27.3 の赤い警告はこの権限の最大範囲を示すもので、\(appName) が実際に読み取るわけではありません。",
-                    ko: "참고: macOS 27.3의 빨간 경고는 이 권한의 최대 범위 안내이며, \(appName)이(가) 해당 데이터를 읽는다는 뜻이 아닙니다.",
+                    en: "Note: The red warnings in System Settings describe the maximum capability of this permission, not what \(appName) actually reads.",
+                    zhHans: "提示：系统设置列出的照片/信息等红字警告是系统对该权限理论上限的统一说明，并不代表 \(appName) 正在读取这些数据。",
+                    zhHant: "提示：系統設定顯示的紅色警告是系統對此權限上限的統一說明，不代表 \(appName) 會讀取這些資料。",
+                    ja: "注：システム設定の赤い警告はこの権限の最大範囲を示すもので、\(appName) が実際に読み取るわけではありません。",
+                    ko: "참고: 시스템 설정의 빨간 경고는 이 권한의 최대 범위 안내이며, \(appName)이(가) 해당 데이터를 읽는다는 뜻이 아닙니다.",
                     de: "Hinweis: Die roten Warnungen zeigen nur die maximale Reichweite dieser Berechtigung, nicht was „\(appName)“ liest.",
                     fr: "Note : les avertissements rouges indiquent la portée maximale du droit, pas ce que lit \(appName).",
                     es: "Nota: los avisos rojos describen el alcance máximo del permiso, no lo que lee \(appName)."
@@ -837,14 +837,14 @@ public final class PermissionRegistry: @unchecked Sendable {
             reassuranceNote: profile == .macOS27_0To27_2
                 ? GrantStrings.text(
                     locale: locale,
-                    en: "Note: On macOS 27.0–27.2, Accessibility was renamed to Device Control and Data Access.",
-                    zhHans: "提示：在 macOS 27.0–27.2 中，原「辅助功能」已更名为「设备控制和数据访问」。",
-                    zhHant: "提示：在 macOS 27.0–27.2 中，原「輔助使用」已更名為「裝置控制與資料取用」。",
-                    ja: "注：macOS 27.0–27.2 では「アクセシビリティ」が「デバイス制御とデータアクセス」に変更されました。",
-                    ko: "참고: macOS 27.0–27.2에서는 ‘손쉬운 사용’이 ‘기기 제어 및 데이터 접근’으로 이름이 바뀌었습니다.",
-                    de: "Hinweis: Unter macOS 27.0–27.2 heißt „Bedienungshilfen“ nun „Gerätesteuerung und Datenzugriff“.",
-                    fr: "Note : sous macOS 27.0–27.2, « Accessibilité » s’appelle « Contrôle de l’appareil et accès aux données ».",
-                    es: "Nota: en macOS 27.0–27.2, «Accesibilidad» se llama «Control de dispositivos y acceso a datos»."
+                    en: "Note: In this version of macOS, Accessibility is named Device Control and Data Access.",
+                    zhHans: "提示：在当前系统中，原「辅助功能」已更名为「设备控制和数据访问」。",
+                    zhHant: "提示：在目前系統中，原「輔助使用」已更名為「裝置控制與資料取用」。",
+                    ja: "注：現在のシステムでは「アクセシビリティ」が「デバイス制御とデータアクセス」に変更されています。",
+                    ko: "참고: 현재 시스템에서는 ‘손쉬운 사용’이 ‘기기 제어 및 데이터 접근’으로 표시됩니다.",
+                    de: "Hinweis: In diesem System heißt „Bedienungshilfen“ nun „Gerätesteuerung und Datenzugriff“.",
+                    fr: "Note : dans ce système, « Accessibilité » s’appelle « Contrôle de l’appareil et accès aux données ».",
+                    es: "Nota: en este sistema, «Accesibilidad» se llama «Control de dispositivos y acceso a datos»."
                 )
                 : nil,
             steps: [
@@ -952,62 +952,35 @@ public final class PermissionRegistry: @unchecked Sendable {
                 reassuranceNote: nil,
                 steps: [
                     GuidanceStep(
-                        id: "fda-root-entry",
+                        id: "fda-open-add",
                         stepNumber: 1,
                         title: GrantStrings.text(
                             locale: locale,
-                            en: "Open Full Disk Access in Privacy & Security",
-                            zhHans: "在「隐私与安全」中点进「完全磁盘访问权限」",
-                            zhHant: "在「隱私權與安全性」點進「完全取用磁碟」",
-                            ja: "プライバシーとセキュリティで開く",
-                            ko: "개인정보 보호에서 전체 디스크 접근 열기",
-                            de: "Festplattenvollzugriff öffnen",
-                            fr: "Ouvrez Accès complet au disque",
-                            es: "Abre Acceso total al disco"
+                            en: "Open Full Disk Access & click +",
+                            zhHans: "进入「完全磁盘访问权限」并点「+」",
+                            zhHant: "點進「完全取用磁碟」並按「+」",
+                            ja: "フルディスクアクセスを開き「+」",
+                            ko: "전체 디스크 접근 열고 ‘+’ 클릭",
+                            de: "Festplattenvollzugriff öffnen & „+“",
+                            fr: "Ouvrez Accès complet puis « + »",
+                            es: "Abre Acceso total al disco y pulsa «+»"
                         ),
                         detail: GrantStrings.text(
                             locale: locale,
-                            en: "macOS 27.3 opens Privacy & Security first; click Full Disk Access in the list.",
-                            zhHans: "macOS 27.3 会先停在「隐私与安全」列表，请找到并点击「完全磁盘访问权限」。",
-                            zhHant: "macOS 27.3 會先停在「隱私權與安全性」，請點擊「完全取用磁碟」。",
-                            ja: "macOS 27.3 では最初に一覧が開くため、「フルディスクアクセス」をクリックします。",
-                            ko: "macOS 27.3에서는 목록이 먼저 열리므로 ‘전체 디스크 접근 권한’을 클릭하세요.",
-                            de: "macOS 27.3 öffnet „Datenschutz & Sicherheit“ – klicke auf „Festplattenvollzugriff“.",
-                            fr: "macOS 27.3 ouvre d’abord Confidentialité : cliquez sur « Accès complet au disque ».",
-                            es: "macOS 27.3 abre Privacidad y seguridad; pulsa «Acceso total al disco»."
+                            en: "Open Full Disk Access in Privacy & Security, click + at the bottom left, then select \(appName) and open.",
+                            zhHans: "先在「隐私与安全」点进「完全磁盘访问权限」，再点击左下角「+」选中「\(appName)」并打开。",
+                            zhHant: "先在「隱私權與安全性」點進「完全取用磁碟」，再按左下角「+」選取「\(appName)」並打開。",
+                            ja: "「プライバシーとセキュリティ」でフルディスクアクセスを開き、左下の「+」から \(appName) を選んで開きます。",
+                            ko: "‘개인정보 보호 및 보안’에서 전체 디스크 접근 권한을 연 뒤 왼쪽 아래 ‘+’에서 \(appName)을(를) 선택해 여세요.",
+                            de: "Öffne „Festplattenvollzugriff“ unter Datenschutz & Sicherheit und füge „\(appName)“ unten links über „+“ hinzu.",
+                            fr: "Ouvrez « Accès complet au disque » dans Confidentialité et sécurité, cliquez sur « + » et sélectionnez \(appName).",
+                            es: "Abre «Acceso total al disco» en Privacidad y seguridad, pulsa «+» y selecciona \(appName)."
                         ),
                         stagePhase: 0
                     ),
                     GuidanceStep(
-                        id: "fda-add",
-                        stepNumber: 2,
-                        title: GrantStrings.text(
-                            locale: locale,
-                            en: "Click + to add \(appName)",
-                            zhHans: "点击左下角「+」添加「\(appName)」",
-                            zhHant: "按左下角「+」加入「\(appName)」",
-                            ja: "左下の「+」で \(appName) を追加",
-                            ko: "왼쪽 아래 ‘+’로 \(appName) 추가",
-                            de: "Auf „+“ klicken & „\(appName)“ hinzufügen",
-                            fr: "Cliquez sur « + » pour ajouter \(appName)",
-                            es: "Pulsa «+» para añadir \(appName)"
-                        ),
-                        detail: GrantStrings.text(
-                            locale: locale,
-                            en: "Inside Full Disk Access, click + at the bottom left and select \(appName).",
-                            zhHans: "进入子页面后点击列表左下角「+」，选中「\(appName)」并打开。",
-                            zhHant: "進入頁面後按左下角「+」，選取「\(appName)」並打開。",
-                            ja: "サブ画面左下の「+」をクリックし、\(appName) を選択して開きます。",
-                            ko: "목록 왼쪽 아래 ‘+’를 클릭해 \(appName)을(를) 선택하고 여세요.",
-                            de: "Klicke unten links auf „+“ und wähle „\(appName)“ aus.",
-                            fr: "Cliquez sur « + » en bas à gauche et sélectionnez \(appName).",
-                            es: "Pulsa «+» abajo a la izquierda y selecciona \(appName)."
-                        ),
-                        stagePhase: 1
-                    ),
-                    GuidanceStep(
                         id: "fda-bypass-confirm",
-                        stepNumber: 3,
+                        stepNumber: 2,
                         title: GrantStrings.text(
                             locale: locale,
                             en: "Allow Bypass & Turn On Full Disk Access",
@@ -1030,11 +1003,11 @@ public final class PermissionRegistry: @unchecked Sendable {
                             fr: "Cliquez sur « Contourner les protections système », confirmez puis cliquez sur « Activer l’accès complet au disque ».",
                             es: "Pulsa «Eludir protecciones del sistema», confirma y pulsa «Activar acceso total al disco»."
                         ),
-                        stagePhase: 2
+                        stagePhase: 1
                     ),
                     GuidanceStep(
                         id: "fda-auth",
-                        stepNumber: 4,
+                        stepNumber: 3,
                         title: GrantStrings.text(
                             locale: locale,
                             en: "Authenticate & restart if prompted",
@@ -1057,7 +1030,7 @@ public final class PermissionRegistry: @unchecked Sendable {
                             fr: "Validez avec Touch ID/mot de passe puis cliquez sur « Quitter maintenant » si demandé.",
                             es: "Confirma con Touch ID/contraseña y pulsa «Salir ahora» si se indica."
                         ),
-                        stagePhase: 3
+                        stagePhase: 2
                     )
                 ],
                 supportsAppDrag: false,
@@ -1299,14 +1272,14 @@ public final class PermissionRegistry: @unchecked Sendable {
                         )
                         : GrantStrings.text(
                             locale: locale,
-                            en: "macOS 27.3 requires clicking + to add \(appName) to this list.",
-                            zhHans: "macOS 27.3 已移除列表拖拽，请点击左下角「+」添加「\(appName)」。",
-                            zhHant: "macOS 27.3 需按左下角「+」將「\(appName)」加入此列表。",
-                            ja: "macOS 27.3 では左下の「+」から \(appName) を追加します。",
-                            ko: "macOS 27.3에서는 ‘+’ 버튼을 눌러 \(appName)을(를) 추가해야 합니다.",
-                            de: "Unter macOS 27.3 bitte über „+“ hinzufügen.",
-                            fr: "Sous macOS 27.3, ajoutez \(appName) avec « + ».",
-                            es: "En macOS 27.3, añade \(appName) pulsando «+»."
+                            en: "Click + at the bottom left to add \(appName) to this list.",
+                            zhHans: "请点击列表左下角「+」添加「\(appName)」。",
+                            zhHant: "請按左下角「+」將「\(appName)」加入此列表。",
+                            ja: "左下の「+」から \(appName) を追加します。",
+                            ko: "왼쪽 아래 ‘+’ 버튼을 눌러 \(appName)을(를) 추가하세요.",
+                            de: "Füge „\(appName)“ unten links über „+“ hinzu.",
+                            fr: "Ajoutez \(appName) avec « + » en bas à gauche.",
+                            es: "Añade \(appName) pulsando «+» abajo a la izquierda."
                         ),
                     stagePhase: 0
                 ),

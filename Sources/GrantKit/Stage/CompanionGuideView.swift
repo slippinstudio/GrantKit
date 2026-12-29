@@ -30,8 +30,8 @@ public struct CompanionGuideView: View {
         appIcon: NSImage,
         appName: String,
         onSelectStep: @escaping (Int) -> Void,
-        onReopenSettings: @escaping () -> Void,
-        onRecheck: @escaping () -> Void,
+        onReopenSettings: @escaping () -> Void = {},
+        onRecheck: @escaping () -> Void = {},
         onManualComplete: (() -> Void)? = nil,
         onClose: @escaping () -> Void,
         onPreferredSizeChanged: (() -> Void)? = nil
@@ -169,10 +169,6 @@ public struct CompanionGuideView: View {
                 }
                 .padding(.top, 2)
             }
-
-            if sessionState.isFailed {
-                footerSection
-            }
         }
         .onChange(of: plan.permission) { _ in
             isDragFallbackExpanded = false
@@ -204,16 +200,9 @@ public struct CompanionGuideView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
                     .help(plan.systemPaneTitle)
-                HStack(spacing: 6) {
-                    Text(plan.osProfile.displayName(locale: locale))
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.secondary)
-                    Text("·")
-                        .foregroundStyle(.tertiary)
-                    Text(stepCounterText)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
-                }
+                Text(stepCounterText)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
             }
 
             Spacer()
@@ -490,48 +479,5 @@ public struct CompanionGuideView: View {
                 .buttonStyle(.plain)
             }
         }
-    }
-
-    private var footerSection: some View {
-        HStack(spacing: 8) {
-            Button(
-                GrantStrings.text(
-                    locale: locale,
-                    en: "Reopen Settings",
-                    zhHans: "重新打开设置",
-                    zhHant: "重新打開設定",
-                    ja: "設定を再度開く",
-                    ko: "설정 다시 열기",
-                    de: "Einstellungen erneut öffnen",
-                    fr: "Rouvrir les Réglages",
-                    es: "Volver a abrir Ajustes"
-                ),
-                action: onReopenSettings
-            )
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-
-            if plan.canAutoVerify {
-                Button(
-                    GrantStrings.text(
-                        locale: locale,
-                        en: "Recheck",
-                        zhHans: "重新检查",
-                        zhHant: "重新檢查",
-                        ja: "再確認",
-                        ko: "다시 확인",
-                        de: "Erneut prüfen",
-                        fr: "Revérifier",
-                        es: "Comprobar de nuevo"
-                    ),
-                    action: onRecheck
-                )
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-
-            Spacer()
-        }
-        .padding(.top, 2)
     }
 }

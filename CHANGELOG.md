@@ -5,6 +5,18 @@ All notable changes to GrantKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-29
+
+### Added
+- Added window-level step inference (`SettingsFlowSnapshot.inferredStepIndex(for:)`) across `protectionOverride273`, `fullDiskAccess`, and `legacyListAdd` flows with debounced downward-step transitions in `CompanionPanelController`.
+
+### Changed
+- Streamlined `CompanionGuideView` by removing the OS profile header badge and redundant failure footer buttons, and updated `GrantFailure` localization copy across all 8 languages.
+- Combined root-list and subpane transitions into cycling stage animations in `FullDiskAccess273Stage` and `NativePromptStage`, and removed hardcoded macOS version labels from user-facing notes in `PermissionRegistry`.
+
+### Fixed
+- Replaced the 300-second total polling cap in `CompanionPanelController` with a 15-second per-poll timeout recovery (`singlePollTimeout`) and tightened `SystemSettingsWindowTracker` sheet detection to require narrower-than-main-window bounds.
+
 ## [1.0.2] - 2026-12-29
 
 ### Added

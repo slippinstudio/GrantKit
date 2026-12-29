@@ -599,17 +599,238 @@ struct GrantKitTests {
         }
     }
 
-    @Test("Measures macOS 27.3 Full Disk Access as 4 steps across all 8 locales")
-    func fullDiskAccess273HasFourSteps() {
+    @Test("Measures macOS 27.3 Full Disk Access as 3 window-event-driven steps across all 8 locales")
+    func fullDiskAccess273HasThreeWindowDrivenSteps() {
         for language in GrantLanguage.allCases {
             let plan = PermissionRegistry.shared.plan(
                 for: .fullDiskAccess,
                 context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: language.locale)
             )
-            #expect(plan.totalSteps == 4)
-            #expect(plan.steps.map(\.stagePhase) == [0, 1, 2, 3])
+            #expect(plan.totalSteps == 3)
+            #expect(plan.steps.map(\.stepNumber) == [1, 2, 3])
+            #expect(plan.steps.map(\.stagePhase) == [0, 1, 2])
             #expect(plan.supportsAppDrag == false)
+            #expect(plan.steps[0].detail.contains("DemoApp"))
         }
+    }
+
+    @Test("Omits hardcoded macOS 27 version labels from user-facing notes and step details")
+    func userFacingCopyOmitsHardcodedMacOS27Versions() {
+        for language in GrantLanguage.allCases {
+            for profile in OSProfile.allCases {
+                for permission in PermissionKind.standardCatalog {
+                    let plan = PermissionRegistry.shared.plan(
+                        for: permission,
+                        context: GuidanceContext(appName: "DemoApp", osProfile: profile, locale: language.locale)
+                    )
+                    #expect(!(plan.reassuranceNote?.contains("macOS 27") ?? false))
+                    for step in plan.steps {
+                        #expect(!step.title.contains("macOS 27"))
+                        #expect(!step.detail.contains("macOS 27"))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("Infers step indices across FDA 27.3, Protection Override, legacy lists, and denied fallbacks")
+    func infersStepIndicesByArchetype() {
+        let main = CGRect(x: 100, y: 100, width: 715, height: 680)
+        let smallSheet = CGRect(x: 150, y: 200, width: 420, height: 300)
+        let largeSheet = CGRect(x: 150, y: 120, width: 460, height: 560)
+
+        let fda273 = PermissionRegistry.shared.plan(
+            for: .fullDiskAccess,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: nil, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: fda273) == nil)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: fda273) == 0)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: smallSheet, authDialogVisible: false).inferredStepIndex(for: fda273) == 1)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: largeSheet, authDialogVisible: false).inferredStepIndex(for: fda273) == 1)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: fda273) == 2)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: largeSheet, authDialogVisible: true).inferredStepIndex(for: fda273) == 2)
+
+        let ax273 = PermissionRegistry.shared.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: ax273) == 0)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: smallSheet, authDialogVisible: false).inferredStepIndex(for: ax273) == 1)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: largeSheet, authDialogVisible: false).inferredStepIndex(for: ax273) == 2)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: largeSheet, authDialogVisible: true).inferredStepIndex(for: ax273) == 3)
+
+        // Empty steps must return nil; short protectionOverride273 plans must clamp to max index.
+        let emptyPlan = GuidancePlan(
+            permission: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            systemPaneTitle: "Full Disk Access",
+            destination: .privacy(anchor: "Privacy_AllFiles"),
+            archetype: .fullDiskAccess(supportsDrag: false),
+            reassuranceNote: nil,
+            steps: [],
+            supportsAppDrag: false
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: emptyPlan) == nil)
+
+        let shortAXPlan = GuidancePlan(
+            permission: .accessibility,
+            osProfile: .macOS27_3Plus,
+            systemPaneTitle: "Override",
+            destination: .privacy(anchor: "Privacy_Accessibility"),
+            archetype: .protectionOverride273(scope: .overrideSystemProtection),
+            reassuranceNote: nil,
+            steps: Array(ax273.steps.prefix(2)),
+            supportsAppDrag: false
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: largeSheet, authDialogVisible: true).inferredStepIndex(for: shortAXPlan) == 1)
+
+        // Legacy 3-step Accessibility (.legacyListAdd) jumps to final step on auth dialog.
+        let legacyAX = PermissionRegistry.shared.plan(
+            for: .accessibility,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS13To26, locale: .en)
+        )
+        #expect(legacyAX.steps.count == 3)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: legacyAX) == nil)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: legacyAX) == 2)
+
+        let legacyFDA = PermissionRegistry.shared.plan(
+            for: .fullDiskAccess,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS13To26, locale: .en)
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: legacyFDA) == nil)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: legacyFDA) == legacyFDA.steps.count - 1)
+
+        let appMgmt = PermissionRegistry.shared.plan(
+            for: .appManagement,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en)
+        )
+        #expect(appMgmt.steps.count == 2)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: false).inferredStepIndex(for: appMgmt) == nil)
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: appMgmt) == nil)
+
+        let deniedCamera = PermissionRegistry.shared.plan(
+            for: .camera,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en, isDeniedFallback: true)
+        )
+        #expect(SettingsFlowSnapshot(mainWindowFrame: main, sheetFrame: nil, authDialogVisible: true).inferredStepIndex(for: deniedCamera) == nil)
+    }
+
+    @Test("Resets inferred step dedup on nil and debounces downward transitions at 60fps")
+    @MainActor
+    func applyInferredStepResetsAndDebounces() {
+        let controller = CompanionPanelController()
+
+        // Legacy 3-step Accessibility: auth -> nil -> manual back -> auth must re-trigger jump to step 2.
+        controller.startGuidance(
+            for: .accessibility,
+            osProfile: .macOS13To26,
+            locale: .en,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        controller.applyInferredStep(2)
+        #expect(controller.activeStepIndex == 2)
+        controller.applyInferredStep(nil)
+        controller.selectStep(0)
+        #expect(controller.activeStepIndex == 0)
+        controller.applyInferredStep(2)
+        #expect(controller.activeStepIndex == 2)
+
+        // macOS 27.3 FDA: forward jump is immediate; downward jump requires sustained ticks.
+        controller.startGuidance(
+            for: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            locale: .en,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        controller.applyInferredStep(0)
+        controller.applyInferredStep(2)
+        #expect(controller.activeStepIndex == 2)
+
+        // Clearing pending downward ticks (e.g., when main window vanishes) must NOT reset lastInferredStepIndex.
+        for _ in 0..<89 {
+            controller.applyInferredStep(0)
+        }
+        #expect(controller.activeStepIndex == 2)
+        controller.clearPendingDownwardStep()
+        controller.applyInferredStep(0)
+        #expect(controller.activeStepIndex == 2)
+
+        for _ in 0..<89 {
+            controller.applyInferredStep(0)
+        }
+        #expect(controller.activeStepIndex == 0)
+
+        controller.dismiss()
+    }
+
+    @Test("Failure copy does not reference removed Reopen Settings or Recheck buttons")
+    func failureCopyMatchesMinimalUI() {
+        let forbidden = [
+            "Reopen Settings", "Recheck",
+            "重新打开设置", "重新检查",
+            "重新打開設定", "重新檢查",
+            "設定を再度開く", "再確認",
+            "설정 다시 열기", "다시 확인",
+            "Einstellungen erneut öffnen", "Erneut prüfen",
+            "Rouvrir les Réglages", "Revérifier",
+            "Volver a abrir Ajustes", "Comprobar de nuevo"
+        ]
+        for language in GrantLanguage.allCases {
+            let locale = language.locale
+            let windowMissing = GrantFailure.settingsWindowNotDetected.detail(locale: locale)
+            let timedOut = GrantFailure.timedOut.detail(locale: locale)
+            for phrase in forbidden {
+                #expect(!windowMissing.contains(phrase))
+                #expect(!timedOut.contains(phrase))
+            }
+        }
+    }
+
+    @Test("Recovers from a hung custom status probe via single-poll watchdog timeout")
+    @MainActor
+    func singlePollWatchdogRecoversFromHungProbe() async {
+        final class AttemptCounter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var count = 0
+            func next() -> Int {
+                lock.lock(); defer { lock.unlock() }
+                count += 1
+                return count
+            }
+        }
+        let counter = AttemptCounter()
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .fullDiskAccess) { _ in
+            let n = counter.next()
+            if n == 1 {
+                return .notDetermined
+            }
+            if n == 2 {
+                try? await Task.sleep(for: .seconds(10))
+                return .notDetermined
+            }
+            return .granted
+        }
+
+        let controller = CompanionPanelController(registry: registry)
+        controller.singlePollTimeout = .milliseconds(80)
+        controller.startGuidance(
+            for: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            locale: .en,
+            openSystemSettings: false,
+            checkLiveStatus: true
+        )
+        for _ in 0..<150 {
+            if controller.sessionState.isGranted {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(controller.sessionState.isGranted)
+        controller.dismiss()
     }
 
     @Test("Measures companion panel height synchronously on first frame and updates dynamically")
@@ -697,7 +918,7 @@ struct GrantKitTests {
         #expect(baselineHeight >= 450)
         #expect(controller.currentHostingSizingOptions == [])
 
-        // Transition the SAME session & NSHostingController into `.failed` (adds failure footer).
+        // Transition the SAME session & NSHostingController into `.failed` (adds failure error banner detail).
         box.set(.unavailable("Simulated failure requiring expanded error banner and footer buttons"))
         controller.recheckStatus()
         for _ in 0..<100 {
@@ -713,7 +934,7 @@ struct GrantKitTests {
         #expect(controller.currentHostingControllerID == initialHostID)
         #expect(controller.currentHostingSizingOptions == [])
 
-        // Grant the SAME session & NSHostingController (removes failure banner & footer, shrinks).
+        // Grant the SAME session & NSHostingController (replaces failure banner with granted state, shrinks).
         box.set(.granted)
         controller.recheckStatus()
         for _ in 0..<100 {

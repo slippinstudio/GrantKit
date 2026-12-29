@@ -1032,7 +1032,7 @@ struct AppleSettingsSubpaneStage: View {
     }
 }
 
-// MARK: - 4. macOS 27.3 Full Disk Access 4-Phase Stage
+// MARK: - 4. macOS 27.3 Full Disk Access 3-Phase Window-Driven Stage
 
 struct FullDiskAccess273Stage: View {
     let phase: Int
@@ -1041,6 +1041,7 @@ struct FullDiskAccess273Stage: View {
     let appName: String
     let paneLabel: String
 
+    @State private var entrySubphase = 0
     @State private var unlockedRows = 0
     @State private var touchIDPulse = false
 
@@ -1048,34 +1049,55 @@ struct FullDiskAccess273Stage: View {
         Group {
             switch phase {
             case 0:
-                ApplePrivacyRootListStage(
-                    permission: .fullDiskAccess,
-                    osProfile: .macOS27_3Plus,
-                    locale: locale
-                )
+                ZStack {
+                    if entrySubphase == 0 {
+                        ApplePrivacyRootListStage(
+                            permission: .fullDiskAccess,
+                            osProfile: .macOS27_3Plus,
+                            locale: locale
+                        )
+                        .transition(.opacity)
+                    } else {
+                        AppleSettingsSubpaneStage(
+                            phase: 0,
+                            supportsDrag: false,
+                            locale: locale,
+                            appIcon: appIcon,
+                            appName: appName,
+                            paneLabel: paneLabel,
+                            icon: "internaldrive.fill",
+                            badgeColor: .gray,
+                            showsPlusButton: true,
+                            controlStyle: .toggle,
+                            activeTogglePhase: 1,
+                            touchIDPhase: nil
+                        )
+                        .transition(.opacity)
+                    }
+                }
             case 1:
-                AppleSettingsSubpaneStage(
-                    phase: 0,
-                    supportsDrag: false,
-                    locale: locale,
-                    appIcon: appIcon,
-                    appName: appName,
-                    paneLabel: paneLabel,
-                    icon: "internaldrive.fill",
-                    badgeColor: .gray,
-                    showsPlusButton: true,
-                    controlStyle: .toggle,
-                    activeTogglePhase: 1,
-                    touchIDPhase: nil
-                )
-            case 2:
                 bypassConfirmScene
             default:
                 touchIDAndRelaunchScene
             }
         }
         .task(id: phase) {
-            if phase == 2 {
+            if phase == 0 {
+                unlockedRows = 0
+                touchIDPulse = false
+                while !Task.isCancelled {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        entrySubphase = 0
+                    }
+                    try? await Task.sleep(for: .milliseconds(2200))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        entrySubphase = 1
+                    }
+                    try? await Task.sleep(for: .milliseconds(2200))
+                }
+            } else if phase == 1 {
+                entrySubphase = 0
                 touchIDPulse = false
                 while !Task.isCancelled {
                     unlockedRows = 0
@@ -1088,15 +1110,13 @@ struct FullDiskAccess273Stage: View {
                     }
                     try? await Task.sleep(for: .milliseconds(1600))
                 }
-            } else if phase >= 3 {
+            } else {
+                entrySubphase = 0
                 unlockedRows = 0
                 touchIDPulse = false
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 touchIDPulse = true
-            } else {
-                unlockedRows = 0
-                touchIDPulse = false
             }
         }
     }

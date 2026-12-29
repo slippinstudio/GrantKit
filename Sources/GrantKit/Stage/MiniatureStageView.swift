@@ -1331,55 +1331,34 @@ private struct NativePromptStage: View {
     let osProfile: OSProfile
     let permission: PermissionKind?
 
+    @State private var fallbackSubphase = 0
+
     var body: some View {
         if deniedFallback {
-            if phase == 0 {
-                if let permission, permission == .notifications {
-                    AppleNotificationsListStage(
-                        locale: locale,
-                        appIcon: appIcon,
-                        appName: appName
-                    )
+            ZStack {
+                if phase == 0 && fallbackSubphase == 0 {
+                    deniedFallbackRootListView
+                        .transition(.opacity)
                 } else {
-                    ApplePrivacyRootListStage(
-                        permission: permission,
-                        fallbackTitle: paneLabel,
-                        osProfile: osProfile,
-                        locale: locale
-                    )
+                    deniedFallbackSubpaneView(activePhase: max(phase, 1))
+                        .transition(.opacity)
                 }
-            } else {
-                if let permission {
-                    let spec = ApplePrivacyPaneVisualSpec.spec(for: permission, osProfile: osProfile, locale: locale)
-                    AppleSettingsSubpaneStage(
-                        phase: phase,
-                        supportsDrag: false,
-                        locale: locale,
-                        appIcon: appIcon,
-                        appName: appName,
-                        paneLabel: spec.target.label,
-                        icon: spec.target.icon,
-                        badgeColor: spec.target.badgeColor,
-                        showsPlusButton: false,
-                        controlStyle: spec.controlStyle,
-                        activeTogglePhase: 1,
-                        touchIDPhase: nil
-                    )
-                } else {
-                    AppleSettingsSubpaneStage(
-                        phase: phase,
-                        supportsDrag: false,
-                        locale: locale,
-                        appIcon: appIcon,
-                        appName: appName,
-                        paneLabel: paneLabel,
-                        icon: "lock.shield.fill",
-                        badgeColor: .gray,
-                        showsPlusButton: false,
-                        controlStyle: .toggle,
-                        activeTogglePhase: 1,
-                        touchIDPhase: nil
-                    )
+            }
+            .task(id: "\(phase)-\(permission?.id ?? "")-\(osProfile.rawValue)") {
+                guard phase == 0 else {
+                    fallbackSubphase = 1
+                    return
+                }
+                while !Task.isCancelled {
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        fallbackSubphase = 0
+                    }
+                    try? await Task.sleep(for: .milliseconds(2400))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: 0.28)) {
+                        fallbackSubphase = 1
+                    }
+                    try? await Task.sleep(for: .milliseconds(2400))
                 }
             }
         } else {
@@ -1489,6 +1468,60 @@ private struct NativePromptStage: View {
                     isClicking: phase >= 1
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private var deniedFallbackRootListView: some View {
+        if let permission, permission == .notifications {
+            AppleNotificationsListStage(
+                locale: locale,
+                appIcon: appIcon,
+                appName: appName
+            )
+        } else {
+            ApplePrivacyRootListStage(
+                permission: permission,
+                fallbackTitle: paneLabel,
+                osProfile: osProfile,
+                locale: locale
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func deniedFallbackSubpaneView(activePhase: Int) -> some View {
+        if let permission {
+            let spec = ApplePrivacyPaneVisualSpec.spec(for: permission, osProfile: osProfile, locale: locale)
+            AppleSettingsSubpaneStage(
+                phase: activePhase,
+                supportsDrag: false,
+                locale: locale,
+                appIcon: appIcon,
+                appName: appName,
+                paneLabel: spec.target.label,
+                icon: spec.target.icon,
+                badgeColor: spec.target.badgeColor,
+                showsPlusButton: false,
+                controlStyle: spec.controlStyle,
+                activeTogglePhase: 1,
+                touchIDPhase: nil
+            )
+        } else {
+            AppleSettingsSubpaneStage(
+                phase: activePhase,
+                supportsDrag: false,
+                locale: locale,
+                appIcon: appIcon,
+                appName: appName,
+                paneLabel: paneLabel,
+                icon: "lock.shield.fill",
+                badgeColor: .gray,
+                showsPlusButton: false,
+                controlStyle: .toggle,
+                activeTogglePhase: 1,
+                touchIDPhase: nil
+            )
         }
     }
 }

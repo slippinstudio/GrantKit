@@ -53,6 +53,8 @@ public final class CompanionPanelController: ObservableObject {
     private var userDidManuallyMovePanel = false
     private var isProgrammaticMove = false
     private var lastInferredStepIndex: Int?
+    private var pendingDownwardStepIndex: Int?
+    private var pendingDownwardStepTickCount = 0
     private var lastPromptStepIndex: Int?
     private var settingsMissingTickCount = 0
     private var promptFallbackTickCount = 0
@@ -69,10 +71,10 @@ public final class CompanionPanelController: ObservableObject {
     private var lastAnchoredTargetFrame: CGRect?
     private var lastAnchoredVerticalAlignment: VerticalDockAlignment = .top
     private var lastAnchoredDockGap: CGFloat = 12
-    private var pollStartedAt: ContinuousClock.Instant?
     private var isPollingActive = false
     private var isPollInFlight = false
-    private let maxPollSeconds: Int = 300
+    private var pollInFlightStartedAt: ContinuousClock.Instant?
+    var singlePollTimeout: Duration = .seconds(15)
     private nonisolated(unsafe) var didMoveObserver: NSObjectProtocol?
     private nonisolated(unsafe) var didBecomeActiveObserver: NSObjectProtocol?
     private var shouldCheckLiveStatus = true
@@ -196,6 +198,8 @@ public final class CompanionPanelController: ObservableObject {
         self.isOpeningSettings = openSystemSettings
         self.userDidManuallyMovePanel = false
         self.lastInferredStepIndex = nil
+        self.pendingDownwardStepIndex = nil
+        self.pendingDownwardStepTickCount = 0
         self.lastPromptStepIndex = nil
         self.settingsMissingTickCount = 0
         self.promptFallbackTickCount = 0
@@ -670,6 +674,9 @@ public final class CompanionPanelController: ObservableObject {
         hasSeenSettingsWindow = false
         isNativePromptInFlight = false
         didEnterDeniedFallback = false
+        lastInferredStepIndex = nil
+        pendingDownwardStepIndex = nil
+        pendingDownwardStepTickCount = 0
         lastAnchoredTargetFrame = nil
         panel?.contentView = nil
         panel?.orderOut(nil)
@@ -1051,6 +1058,7 @@ public final class CompanionPanelController: ObservableObject {
             targetFrame = snapshot.mainWindowFrame
             verticalAlignment = .top
             if snapshot.mainWindowFrame == nil {
+                clearPendingDownwardStep()
                 if isOpeningSettings && hasOpenedSettings, case .guiding = state.sessionState {
                     settingsMissingTickCount += 1
                     if settingsMissingTickCount >= missingSettingsThresholdTicks {
@@ -1063,14 +1071,8 @@ public final class CompanionPanelController: ObservableObject {
             }
             settingsMissingTickCount = 0
             markSettingsVisibleIfNeeded()
-            if shouldCheckLiveStatus && !state.sessionState.isGranted {
-                if case .protectionOverride273 = state.plan.archetype,
-                   let inferred = snapshot.inferredProtectionOverrideStepIndex,
-                   state.plan.steps.indices.contains(inferred),
-                   inferred != lastInferredStepIndex {
-                    lastInferredStepIndex = inferred
-                    selectStep(inferred)
-                }
+            if (isOpeningSettings || hasOpenedSettings || shouldCheckLiveStatus) && !state.sessionState.isGranted {
+                applyInferredStep(snapshot.inferredStepIndex(for: state.plan))
             }
         }
 
@@ -1087,6 +1089,55 @@ public final class CompanionPanelController: ObservableObject {
         )
         if abs(panel.frame.origin.x - targetOrigin.x) > 0.5 || abs(panel.frame.origin.y - targetOrigin.y) > 0.5 {
             applyOrigin(targetOrigin, to: panel)
+        }
+    }
+
+    func clearPendingDownwardStep() {
+        pendingDownwardStepIndex = nil
+        pendingDownwardStepTickCount = 0
+    }
+
+    func applyInferredStep(_ inferred: Int?) {
+        guard let inferred else {
+            lastInferredStepIndex = nil
+            pendingDownwardStepIndex = nil
+            pendingDownwardStepTickCount = 0
+            return
+        }
+        guard state.plan.steps.indices.contains(inferred) else { return }
+        guard let previous = lastInferredStepIndex else {
+            lastInferredStepIndex = inferred
+            pendingDownwardStepIndex = nil
+            pendingDownwardStepTickCount = 0
+            selectStep(inferred)
+            return
+        }
+        if inferred == previous {
+            pendingDownwardStepIndex = nil
+            pendingDownwardStepTickCount = 0
+            return
+        }
+        if inferred > previous {
+            pendingDownwardStepIndex = nil
+            pendingDownwardStepTickCount = 0
+            lastInferredStepIndex = inferred
+            selectStep(inferred)
+            return
+        }
+        // Debounce downward transitions at 60fps so brief sheet swaps or post-Touch ID
+        // handoffs (before the 0.7s poll detects `.granted`) never flash back to Step 1.
+        let thresholdTicks = previous == state.plan.steps.count - 1 ? 90 : 45
+        if pendingDownwardStepIndex == inferred {
+            pendingDownwardStepTickCount += 1
+        } else {
+            pendingDownwardStepIndex = inferred
+            pendingDownwardStepTickCount = 1
+        }
+        if pendingDownwardStepTickCount >= thresholdTicks {
+            pendingDownwardStepIndex = nil
+            pendingDownwardStepTickCount = 0
+            lastInferredStepIndex = inferred
+            selectStep(inferred)
         }
     }
 
@@ -1138,7 +1189,6 @@ public final class CompanionPanelController: ObservableObject {
     private func startPolling() {
         stopPolling()
         isPollingActive = true
-        pollStartedAt = .now
         pollTimer = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.triggerPollOnce()
@@ -1160,16 +1210,20 @@ public final class CompanionPanelController: ObservableObject {
         guard isPollingActive, !state.sessionState.isGranted, state.plan.canAutoVerify else {
             return
         }
-        // Check timeout before `isPollInFlight` so a hung custom status probe never blocks expiration.
-        if let startedAt = pollStartedAt, startedAt.duration(to: .now) >= .seconds(maxPollSeconds) {
-            stopPolling()
-            state.sessionState = .failed(.timedOut)
-            resizePanelToFitContent()
-            return
+        if isPollInFlight {
+            if let startedAt = pollInFlightStartedAt, startedAt.duration(to: .now) >= singlePollTimeout {
+                activePollToken &+= 1
+                activePollTask?.cancel()
+                activePollTask = nil
+                isPollInFlight = false
+                pollInFlightStartedAt = nil
+            } else {
+                return
+            }
         }
-        guard !isPollInFlight else { return }
 
         isPollInFlight = true
+        pollInFlightStartedAt = .now
         activePollToken &+= 1
         let pollToken = activePollToken
         let currentSessionID = sessionID
@@ -1187,6 +1241,7 @@ public final class CompanionPanelController: ObservableObject {
                    controller.sessionID == currentSessionID,
                    controller.activePollToken == pollToken {
                     controller.isPollInFlight = false
+                    controller.pollInFlightStartedAt = nil
                     controller.activePollTask = nil
                 }
             }
@@ -1232,11 +1287,11 @@ public final class CompanionPanelController: ObservableObject {
 
     private func stopPolling() {
         isPollingActive = false
-        pollStartedAt = nil
         activePollToken &+= 1
         activePollTask?.cancel()
         activePollTask = nil
         isPollInFlight = false
+        pollInFlightStartedAt = nil
         pollTimer?.invalidate()
         pollTimer = nil
         if let didBecomeActiveObserver {
