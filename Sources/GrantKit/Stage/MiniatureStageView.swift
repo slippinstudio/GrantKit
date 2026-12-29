@@ -11,6 +11,7 @@ public struct MiniatureStageView: View {
     public let appName: String
     public let systemPaneTitle: String
     public let osProfile: OSProfile
+    public let permission: PermissionKind?
 
     public init(
         archetype: StageArchetype,
@@ -19,7 +20,8 @@ public struct MiniatureStageView: View {
         appIcon: NSImage,
         appName: String,
         systemPaneTitle: String = "",
-        osProfile: OSProfile = .detect()
+        osProfile: OSProfile = .detect(),
+        permission: PermissionKind? = nil
     ) {
         self.archetype = archetype
         self.phase = phase
@@ -28,6 +30,7 @@ public struct MiniatureStageView: View {
         self.appName = appName
         self.systemPaneTitle = systemPaneTitle
         self.osProfile = osProfile
+        self.permission = permission
     }
 
     public var body: some View {
@@ -49,7 +52,8 @@ public struct MiniatureStageView: View {
                     appName: appName
                 )
             case .legacyListAdd(let supportsDrag):
-                LegacyListStage(
+                let spec = permission.map { ApplePrivacyPaneVisualSpec.spec(for: $0, osProfile: osProfile, locale: locale) }
+                AppleSettingsSubpaneStage(
                     phase: phase,
                     supportsDrag: supportsDrag,
                     locale: locale,
@@ -67,26 +71,47 @@ public struct MiniatureStageView: View {
                             fr: "Confidentialité et sécurité",
                             es: "Privacidad y seguridad"
                         )
-                        : systemPaneTitle
+                        : systemPaneTitle,
+                    icon: spec?.target.icon ?? "lock.shield.fill",
+                    badgeColor: spec?.target.badgeColor ?? .gray,
+                    showsPlusButton: true,
+                    controlStyle: .toggle
                 )
             case .fullDiskAccess(let supportsDrag):
-                LegacyListStage(
-                    phase: phase,
-                    supportsDrag: supportsDrag,
-                    locale: locale,
-                    appIcon: appIcon,
-                    appName: appName,
-                    paneLabel: systemPaneTitle.isEmpty
-                        ? GrantStrings.permissionDisplayName(for: .fullDiskAccess, osProfile: osProfile, locale: locale)
-                        : systemPaneTitle
-                )
+                let resolvedTitle = systemPaneTitle.isEmpty
+                    ? GrantStrings.permissionDisplayName(for: .fullDiskAccess, osProfile: osProfile, locale: locale)
+                    : systemPaneTitle
+                if osProfile == .macOS27_3Plus && !supportsDrag {
+                    FullDiskAccess273Stage(
+                        phase: phase,
+                        locale: locale,
+                        appIcon: appIcon,
+                        appName: appName,
+                        paneLabel: resolvedTitle
+                    )
+                } else {
+                    AppleSettingsSubpaneStage(
+                        phase: phase,
+                        supportsDrag: supportsDrag,
+                        locale: locale,
+                        appIcon: appIcon,
+                        appName: appName,
+                        paneLabel: resolvedTitle,
+                        icon: "internaldrive.fill",
+                        badgeColor: .gray,
+                        showsPlusButton: true,
+                        controlStyle: .toggle
+                    )
+                }
             case .promptThenSettings:
                 PromptThenSettingsStage(
                     phase: phase,
                     locale: locale,
                     appIcon: appIcon,
                     appName: appName,
-                    paneLabel: systemPaneTitle
+                    paneLabel: systemPaneTitle,
+                    osProfile: osProfile,
+                    permission: permission
                 )
             case .loginItemToggle:
                 LoginItemStage(
@@ -117,7 +142,9 @@ public struct MiniatureStageView: View {
                     locale: locale,
                     appIcon: appIcon,
                     appName: appName,
-                    paneLabel: systemPaneTitle
+                    paneLabel: systemPaneTitle,
+                    osProfile: osProfile,
+                    permission: permission
                 )
             }
         }
@@ -191,7 +218,7 @@ private struct ProtectionOverride273Stage: View {
         ZStack(alignment: .bottomLeading) {
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    Image(systemName: "hand.raised.shield.fill")
+                    Image(systemName: "shield.lefthalf.filled")
                         .font(.system(size: 11))
                         .foregroundStyle(.blue)
                     Text(GrantStrings.accessibilityPaneTitle(for: .macOS27_3Plus, locale: locale))
@@ -781,145 +808,6 @@ private struct ProtectionOverride273Stage: View {
     }
 }
 
-// MARK: - 2. Classic / Full Disk Access List Stage
-
-private struct LegacyListStage: View {
-    let phase: Int
-    let supportsDrag: Bool
-    let locale: GrantLocale
-    let appIcon: NSImage
-    let appName: String
-    let paneLabel: String
-    var showsPlusButton: Bool = true
-
-    var body: some View {
-        ZStack {
-            VStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.shield.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.blue)
-                    Text(paneLabel)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
-                    Spacer()
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-
-                VStack(spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(nsImage: appIcon)
-                            .resizable()
-                            .frame(width: 20, height: 20)
-                            .clipShape(RoundedRectangle(cornerRadius: 4.5))
-                        Text(appName)
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        miniSwitch(isOn: phase >= 1)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(phase >= 1 ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.05))
-                    )
-                    .overlay(
-                        Group {
-                            if phase == 1 {
-                                TargetPulseRing(cornerRadius: 8)
-                            }
-                        }
-                    )
-                    .opacity(phase == 0 && supportsDrag ? 0.45 : 1.0)
-                    .offset(y: phase == 0 && supportsDrag ? 22 : 0)
-
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.primary.opacity(0.12))
-                            .frame(width: 20, height: 20)
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(Color.primary.opacity(0.1))
-                            .frame(width: 84, height: 8)
-                        Spacer()
-                        miniSwitch(isOn: false)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                }
-                .padding(.horizontal, 12)
-
-                Spacer()
-
-                if phase >= 2 {
-                    HStack(spacing: 6) {
-                        Image(systemName: "touchid")
-                            .font(.system(size: 14))
-                            .foregroundStyle(.green)
-                        Text(
-                            GrantStrings.text(
-                                locale: locale,
-                                en: "Confirm with Touch ID",
-                                zhHans: "输入密码或触控 ID 确认",
-                                zhHant: "使用 Touch ID 或密碼確認",
-                                ja: "Touch ID で確認",
-                                ko: "Touch ID로 확인",
-                                de: "Mit Touch ID bestätigen",
-                                fr: "Confirmer avec Touch ID",
-                                es: "Confirmar con Touch ID"
-                            )
-                        )
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.green)
-                        .lineLimit(1)
-                    }
-                    .padding(.bottom, 12)
-                } else if showsPlusButton {
-                    HStack {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .bold))
-                            .padding(5)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.1)))
-                            .overlay(
-                                Group {
-                                    if phase == 0 && !supportsDrag {
-                                        TargetPulseRing(cornerRadius: 5)
-                                    }
-                                }
-                            )
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 10)
-                }
-            }
-
-            if phase == 0 && showsPlusButton {
-                MiniatureCursor(
-                    position: supportsDrag ? CGPoint(x: 150, y: 72) : CGPoint(x: 24, y: 162),
-                    isClicking: true
-                )
-            } else if phase == 1 {
-                MiniatureCursor(position: CGPoint(x: 274, y: 58), isClicking: true)
-            }
-        }
-    }
-
-    private func miniSwitch(isOn: Bool) -> some View {
-        Capsule()
-            .fill(isOn ? Color.accentColor : Color.primary.opacity(0.18))
-            .frame(width: 28, height: 16)
-            .overlay(alignment: isOn ? .trailing : .leading) {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 12, height: 12)
-                    .padding(2)
-            }
-    }
-}
-
 // MARK: - 3. Prompt-Then-Settings Stage (Screen Recording / Input Monitoring)
 
 private struct PromptThenSettingsStage: View {
@@ -928,6 +816,8 @@ private struct PromptThenSettingsStage: View {
     let appIcon: NSImage
     let appName: String
     let paneLabel: String
+    let osProfile: OSProfile
+    let permission: PermissionKind?
 
     var body: some View {
         if phase == 0 {
@@ -1049,14 +939,20 @@ private struct PromptThenSettingsStage: View {
                 MiniatureCursor(position: CGPoint(x: 196, y: 126), isClicking: true)
             }
         } else {
-            LegacyListStage(
+            let spec = permission.map { ApplePrivacyPaneVisualSpec.spec(for: $0, osProfile: osProfile, locale: locale) }
+            AppleSettingsSubpaneStage(
                 phase: 1,
                 supportsDrag: false,
                 locale: locale,
                 appIcon: appIcon,
                 appName: appName,
                 paneLabel: paneLabel,
-                showsPlusButton: false
+                icon: spec?.target.icon ?? "lock.shield.fill",
+                badgeColor: spec?.target.badgeColor ?? .gray,
+                showsPlusButton: false,
+                controlStyle: .toggle,
+                activeTogglePhase: 1,
+                touchIDPhase: nil
             )
         }
     }
@@ -1432,30 +1328,60 @@ private struct NativePromptStage: View {
     let appIcon: NSImage
     let appName: String
     let paneLabel: String
+    let osProfile: OSProfile
+    let permission: PermissionKind?
 
     var body: some View {
         if deniedFallback {
-            LegacyListStage(
-                phase: phase,
-                supportsDrag: false,
-                locale: locale,
-                appIcon: appIcon,
-                appName: appName,
-                paneLabel: paneLabel.isEmpty
-                    ? GrantStrings.text(
+            if phase == 0 {
+                if let permission, permission == .notifications {
+                    AppleNotificationsListStage(
                         locale: locale,
-                        en: "Re-enable in Settings",
-                        zhHans: "在设置中重新开启",
-                        zhHant: "在設定中重新開啟",
-                        ja: "設定で再度有効にする",
-                        ko: "설정에서 다시 켜기",
-                        de: "In Einstellungen aktivieren",
-                        fr: "Réactiver dans Réglages",
-                        es: "Reactivar en Ajustes"
+                        appIcon: appIcon,
+                        appName: appName
                     )
-                    : paneLabel,
-                showsPlusButton: false
-            )
+                } else {
+                    ApplePrivacyRootListStage(
+                        permission: permission,
+                        fallbackTitle: paneLabel,
+                        osProfile: osProfile,
+                        locale: locale
+                    )
+                }
+            } else {
+                if let permission {
+                    let spec = ApplePrivacyPaneVisualSpec.spec(for: permission, osProfile: osProfile, locale: locale)
+                    AppleSettingsSubpaneStage(
+                        phase: phase,
+                        supportsDrag: false,
+                        locale: locale,
+                        appIcon: appIcon,
+                        appName: appName,
+                        paneLabel: spec.target.label,
+                        icon: spec.target.icon,
+                        badgeColor: spec.target.badgeColor,
+                        showsPlusButton: false,
+                        controlStyle: spec.controlStyle,
+                        activeTogglePhase: 1,
+                        touchIDPhase: nil
+                    )
+                } else {
+                    AppleSettingsSubpaneStage(
+                        phase: phase,
+                        supportsDrag: false,
+                        locale: locale,
+                        appIcon: appIcon,
+                        appName: appName,
+                        paneLabel: paneLabel,
+                        icon: "lock.shield.fill",
+                        badgeColor: .gray,
+                        showsPlusButton: false,
+                        controlStyle: .toggle,
+                        activeTogglePhase: 1,
+                        touchIDPhase: nil
+                    )
+                }
+            }
         } else {
             ZStack {
                 VStack(spacing: 8) {

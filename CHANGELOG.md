@@ -5,6 +5,18 @@ All notable changes to GrantKit will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-29
+
+### Added
+- Added native macOS System Settings miniature stage components (`AppleSettingsStages.swift`) with Privacy & Security root-list entry, Notifications app list, Automation disclosure toggle, and macOS 14+ Calendar Full Access menu (falling back to a toggle on macOS 13).
+- Upgraded the `macOS 27.3+` Full Disk Access flow to 4 steps across all 8 languages: root-list entry, `+` button, ordered Bypass System Protections → risk review → Turn On Full Disk Access confirmation, and Touch ID / Quit Now prompt.
+
+### Fixed
+- Resolved floating `CompanionPanelController` 320pt vertical clipping and flat corners by switching to `NSHostingController.sizeThatFits(in:)` with permanent `sizingOptions = []`, `.strokeBorder` inside `.clipShape`, and `panel.invalidateShadow()`.
+- Transferred `NSPanel`, `NSHostingController`, and `Timer` ownership strictly to the main thread in `CompanionPanelController.deinit` via `Unmanaged` boxing, and replaced uncancellable `asyncAfter` stage timers with `.task(id: phase)`.
+- Aligned denied-fallback copy for Automation, Notifications, Calendar (macOS 13 vs 14+), and conditional quit-and-reopen prompts for runtime TCC permissions across all 8 languages.
+- Replaced the non-existent `"hand.raised.shield.fill"` SF Symbol with `"shield.lefthalf.filled"` and preserved generic fallback rendering when `MiniatureStageView` omits `permission`.
+
 ## [1.0.1] - 2026-12-29
 
 ### Added

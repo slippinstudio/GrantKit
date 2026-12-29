@@ -952,62 +952,89 @@ public final class PermissionRegistry: @unchecked Sendable {
                 reassuranceNote: nil,
                 steps: [
                     GuidanceStep(
-                        id: "fda-open-add",
+                        id: "fda-root-entry",
                         stepNumber: 1,
                         title: GrantStrings.text(
                             locale: locale,
-                            en: "Open Full Disk Access & click +",
-                            zhHans: "进入完全磁盘访问并点「+」添加「\(appName)」",
-                            zhHant: "開啟完全取用磁碟並按「+」加入「\(appName)」",
-                            ja: "フルディスクアクセスを開き「+」を押す",
-                            ko: "전체 디스크 접근 권한에서 ‘+’ 클릭",
-                            de: "Festplattenvollzugriff öffnen & „+“",
-                            fr: "Ouvrez Accès complet et cliquez « + »",
-                            es: "Abre Acceso total al disco y pulsa «+»"
+                            en: "Open Full Disk Access in Privacy & Security",
+                            zhHans: "在「隐私与安全」中点进「完全磁盘访问权限」",
+                            zhHant: "在「隱私權與安全性」點進「完全取用磁碟」",
+                            ja: "プライバシーとセキュリティで開く",
+                            ko: "개인정보 보호에서 전체 디스크 접근 열기",
+                            de: "Festplattenvollzugriff öffnen",
+                            fr: "Ouvrez Accès complet au disque",
+                            es: "Abre Acceso total al disco"
                         ),
                         detail: GrantStrings.text(
                             locale: locale,
-                            en: "If macOS 27.3 stops at Privacy & Security, open Full Disk Access first, then click +.",
-                            zhHans: "若 macOS 27.3 停在「隐私与安全」，请先点进「完全磁盘访问权限」，再点「+」。",
-                            zhHant: "若停在「隱私權與安全性」，請先點進「完全取用磁碟」，再按「+」。",
-                            ja: "プライバシーとセキュリティ画面で止まる場合は、先にフルディスクアクセスを開きます。",
-                            ko: "개인정보 보호 화면에 멈추면 전체 디스크 접근 권한을 연 뒤 ‘+’를 누르세요.",
-                            de: "Öffne zuerst „Festplattenvollzugriff“ und klicke dann auf „+“.",
-                            fr: "Ouvrez d’abord « Accès complet au disque », puis cliquez sur « + ».",
-                            es: "Abre primero «Acceso total al disco» y luego pulsa «+»."
+                            en: "macOS 27.3 opens Privacy & Security first; click Full Disk Access in the list.",
+                            zhHans: "macOS 27.3 会先停在「隐私与安全」列表，请找到并点击「完全磁盘访问权限」。",
+                            zhHant: "macOS 27.3 會先停在「隱私權與安全性」，請點擊「完全取用磁碟」。",
+                            ja: "macOS 27.3 では最初に一覧が開くため、「フルディスクアクセス」をクリックします。",
+                            ko: "macOS 27.3에서는 목록이 먼저 열리므로 ‘전체 디스크 접근 권한’을 클릭하세요.",
+                            de: "macOS 27.3 öffnet „Datenschutz & Sicherheit“ – klicke auf „Festplattenvollzugriff“.",
+                            fr: "macOS 27.3 ouvre d’abord Confidentialité : cliquez sur « Accès complet au disque ».",
+                            es: "macOS 27.3 abre Privacidad y seguridad; pulsa «Acceso total al disco»."
                         ),
                         stagePhase: 0
                     ),
                     GuidanceStep(
-                        id: "fda-scope-enable",
+                        id: "fda-add",
                         stepNumber: 2,
                         title: GrantStrings.text(
                             locale: locale,
-                            en: "Confirm full access & enable \(appName)",
-                            zhHans: "确认完整访问并开启「\(appName)」开关",
-                            zhHant: "確認完整取用並開啟「\(appName)」開關",
-                            ja: "フルアクセスを確認し \(appName) をオンにする",
-                            ko: "전체 접근을 확인하고 \(appName) 켜기",
-                            de: "Bestätigen & „\(appName)“ aktivieren",
-                            fr: "Confirmez et activez \(appName)",
-                            es: "Confirma y activa \(appName)"
+                            en: "Click + to add \(appName)",
+                            zhHans: "点击左下角「+」添加「\(appName)」",
+                            zhHant: "按左下角「+」加入「\(appName)」",
+                            ja: "左下の「+」で \(appName) を追加",
+                            ko: "왼쪽 아래 ‘+’로 \(appName) 추가",
+                            de: "Auf „+“ klicken & „\(appName)“ hinzufügen",
+                            fr: "Cliquez sur « + » pour ajouter \(appName)",
+                            es: "Pulsa «+» para añadir \(appName)"
                         ),
                         detail: GrantStrings.text(
                             locale: locale,
-                            en: "If prompted for scope, choose Bypass System Protections and turn on the toggle.",
-                            zhHans: "若弹出范围选择，选「绕过系统保护」并确认后开启开关。",
-                            zhHant: "若跳出範圍選擇，選「繞過系統防護」並開啟開關。",
-                            ja: "範囲の確認が出たら「システム保護を無視」を選びオンにします。",
-                            ko: "범위 선택이 나타나면 ‘시스템 보호 기능 우회’를 선택하고 켜세요.",
-                            de: "Wähle ggf. „Schutzfunktionen des Systems umgehen“ und aktiviere den Schalter.",
-                            fr: "Si demandé, choisissez « Contourner les protections système » et activez.",
-                            es: "Si aparece, elige «Eludir protecciones del sistema» y activa el interruptor."
+                            en: "Inside Full Disk Access, click + at the bottom left and select \(appName).",
+                            zhHans: "进入子页面后点击列表左下角「+」，选中「\(appName)」并打开。",
+                            zhHant: "進入頁面後按左下角「+」，選取「\(appName)」並打開。",
+                            ja: "サブ画面左下の「+」をクリックし、\(appName) を選択して開きます。",
+                            ko: "목록 왼쪽 아래 ‘+’를 클릭해 \(appName)을(를) 선택하고 여세요.",
+                            de: "Klicke unten links auf „+“ und wähle „\(appName)“ aus.",
+                            fr: "Cliquez sur « + » en bas à gauche et sélectionnez \(appName).",
+                            es: "Pulsa «+» abajo a la izquierda y selecciona \(appName)."
                         ),
                         stagePhase: 1
                     ),
                     GuidanceStep(
-                        id: "fda-auth",
+                        id: "fda-bypass-confirm",
                         stepNumber: 3,
+                        title: GrantStrings.text(
+                            locale: locale,
+                            en: "Allow Bypass & Turn On Full Disk Access",
+                            zhHans: "先绕过保护，再点「打开完全磁盘访问」",
+                            zhHant: "先略過防護，再按「開啟『完全取用磁碟』」",
+                            ja: "保護を無視しフルディスクアクセスをオンに",
+                            ko: "보호 우회 후 전체 디스크 접근 켜기",
+                            de: "Schutz umgehen & Zugriff aktivieren",
+                            fr: "Contourner puis activer l’accès complet",
+                            es: "Eludir y activar acceso total al disco"
+                        ),
+                        detail: GrantStrings.text(
+                            locale: locale,
+                            en: "Click Bypass System Protections, confirm each item, then click Turn On Full Disk Access.",
+                            zhHans: "先点「绕过系统保护」，逐项确认 3 条提示后，再点「打开完全磁盘访问」。",
+                            zhHant: "先點「繞過系統防護」，逐項確認後再按「開啟「完全取用磁碟」」。",
+                            ja: "「システム保護を無視」を押した後、3 項目を確認して「フルディスクアクセスをオンにする」を押します。",
+                            ko: "‘시스템 보호 기능 우회’를 누른 뒤 항목을 확인하고 ‘전체 디스크 접근 켜기’를 누르세요.",
+                            de: "Klicke „Schutzfunktionen des Systems umgehen“, bestätige alles und klicke „Festplattenvollzugriff aktivieren“.",
+                            fr: "Cliquez sur « Contourner les protections système », confirmez puis cliquez sur « Activer l’accès complet au disque ».",
+                            es: "Pulsa «Eludir protecciones del sistema», confirma y pulsa «Activar acceso total al disco»."
+                        ),
+                        stagePhase: 2
+                    ),
+                    GuidanceStep(
+                        id: "fda-auth",
+                        stepNumber: 4,
                         title: GrantStrings.text(
                             locale: locale,
                             en: "Authenticate & restart if prompted",
@@ -1021,16 +1048,16 @@ public final class PermissionRegistry: @unchecked Sendable {
                         ),
                         detail: GrantStrings.text(
                             locale: locale,
-                            en: "Confirm with Touch ID or password; relaunch if macOS prompts.",
-                            zhHans: "输入密码或按触控 ID；若提示「退出并重新打开」，点确认即可。",
-                            zhHant: "輸入密碼或使用 Touch ID；若提示「結束並重新打開」，確認即可。",
-                            ja: "Touch ID やパスワードで確認し、表示されたら再起動してください。",
-                            ko: "Touch ID 또는 암호로 확인하고, 안내가 나오면 다시 여세요.",
-                            de: "Mit Touch ID/Passwort bestätigen und ggf. neu starten.",
-                            fr: "Validez avec Touch ID/mot de passe et rouvrez si demandé.",
-                            es: "Confirma con Touch ID/contraseña y reinicia si se indica."
+                            en: "Confirm with Touch ID or password; click Quit Now if macOS prompts to reopen.",
+                            zhHans: "输入密码或按触控 ID；若提示重启，点击「现在退出」并重新打开。",
+                            zhHant: "輸入密碼或使用 Touch ID；若提示重啟，點「立即結束」並重新打開。",
+                            ja: "Touch ID やパスワードで確認し、表示されたら「今すぐ終了」して開き直します。",
+                            ko: "Touch ID 또는 암호로 확인하고, 안내가 나오면 ‘지금 종료’ 후 다시 여세요.",
+                            de: "Mit Touch ID/Passwort bestätigen und bei Hinweis auf „Jetzt beenden“ klicken.",
+                            fr: "Validez avec Touch ID/mot de passe puis cliquez sur « Quitter maintenant » si demandé.",
+                            es: "Confirma con Touch ID/contraseña y pulsa «Salir ahora» si se indica."
                         ),
-                        stagePhase: 2
+                        stagePhase: 3
                     )
                 ],
                 supportsAppDrag: false,
@@ -1396,38 +1423,150 @@ public final class PermissionRegistry: @unchecked Sendable {
         let paneTitle = GrantStrings.permissionDisplayName(for: permission, osProfile: profile, locale: locale)
         let steps: [GuidanceStep]
         if deniedFallback {
-            steps = [
-                GuidanceStep(
-                    id: "\(permission.id)-fallback-open",
-                    stepNumber: 1,
-                    title: GrantStrings.text(
+            let usesCalendarMenu = permission == .calendars && GrantCalendarAccessUI.usesFullAccessMenu(osProfile: profile)
+            let step1Title: String
+            let step1Detail: String
+            let step2Title: String
+            let step2Detail: String
+
+            if permission == .notifications {
+                step1Title = GrantStrings.text(
+                    locale: locale,
+                    en: "Find \(appName) in Notifications",
+                    zhHans: "在「通知」中找到「\(appName)」",
+                    zhHant: "在「通知」中找到「\(appName)」",
+                    ja: "「通知」で \(appName) を探す",
+                    ko: "‘알림’에서 \(appName) 찾기",
+                    de: "„\(appName)“ in Mitteilungen finden",
+                    fr: "Trouvez \(appName) dans Notifications",
+                    es: "Busca \(appName) en Notificaciones"
+                )
+                step1Detail = GrantStrings.text(
+                    locale: locale,
+                    en: "macOS won't re-prompt after denial; select \(appName) in Notifications settings.",
+                    zhHans: "因为此前拒绝过弹窗，系统不会再次弹出；请在「通知」列表中点进「\(appName)」。",
+                    zhHant: "因先前曾拒絕提示框，系統不會再詢問；請在「通知」中點進「\(appName)」。",
+                    ja: "一度拒否すると再表示されないため、「通知」から \(appName) を開きます。",
+                    ko: "이전에 거부되어 다시 묻지 않으므로 ‘알림’에서 \(appName)을(를) 여세요.",
+                    de: "Nach einer Ablehnung fragt macOS nicht erneut – wähle „\(appName)“ in Mitteilungen.",
+                    fr: "Après un refus, sélectionnez \(appName) dans les réglages Notifications.",
+                    es: "Tras denegarlo, selecciona \(appName) en los ajustes de Notificaciones."
+                )
+                step2Title = GrantStrings.text(
+                    locale: locale,
+                    en: "Turn on Allow notifications",
+                    zhHans: "开启「允许通知」开关",
+                    zhHant: "開啟「允許通知」開關",
+                    ja: "「通知を許可」をオンにする",
+                    ko: "‘알림 허용’ 켜기",
+                    de: "„Mitteilungen erlauben“ aktivieren",
+                    fr: "Activez « Autoriser les notifications »",
+                    es: "Activa «Permitir notificaciones»"
+                )
+                step2Detail = GrantStrings.text(
+                    locale: locale,
+                    en: "Enable Allow notifications and return to \(appName).",
+                    zhHans: "打开「允许通知」开关后切回「\(appName)」即可接收通知。",
+                    zhHant: "開啟「允許通知」後切回「\(appName)」即可接收通知。",
+                    ja: "「通知を許可」をオンにして \(appName) に戻ります。",
+                    ko: "‘알림 허용’을 켜고 \(appName)(으)로 돌아오면 됩니다.",
+                    de: "Aktiviere „Mitteilungen erlauben“ und kehre zur App zurück.",
+                    fr: "Activez « Autoriser les notifications » puis revenez dans l’app.",
+                    es: "Activa «Permitir notificaciones» y vuelve a la app."
+                )
+            } else if case .automation(_, let targetAppName) = permission {
+                step1Title = GrantStrings.text(
+                    locale: locale,
+                    en: "Find \(paneTitle) in Settings",
+                    zhHans: "在系统设置中找到「\(paneTitle)」",
+                    zhHant: "在系統設定中找到「\(paneTitle)」",
+                    ja: "設定で「\(paneTitle)」を探す",
+                    ko: "설정에서 ‘\(paneTitle)’ 찾기",
+                    de: "„\(paneTitle)“ in Einstellungen finden",
+                    fr: "Trouvez « \(paneTitle) » dans Réglages",
+                    es: "Busca «\(paneTitle)» en Ajustes"
+                )
+                step1Detail = GrantStrings.text(
+                    locale: locale,
+                    en: "macOS won't re-prompt after denial, so enable it manually in System Settings.",
+                    zhHans: "因为此前拒绝过弹窗，系统不会再次弹出，需手动在设置里开启。",
+                    zhHant: "因先前曾拒絕提示框，系統不會再詢問，請手動於設定中開啟。",
+                    ja: "一度拒否すると再表示されないため、システム設定で手動で有効にします。",
+                    ko: "이전에 거부되어 다시 묻지 않으므로 시스템 설정에서 직접 켜세요.",
+                    de: "Nach einer Ablehnung fragt macOS nicht erneut – aktiviere es manuell.",
+                    fr: "Après un refus, macOS ne redemande plus : activez-le manuellement.",
+                    es: "Tras denegarlo, macOS no volverá a preguntar; actívalo manualmente."
+                )
+                step2Title = GrantStrings.text(
+                    locale: locale,
+                    en: "Expand \(appName) and enable \(targetAppName)",
+                    zhHans: "展开「\(appName)」并开启「\(targetAppName)」",
+                    zhHant: "展開「\(appName)」並開啟「\(targetAppName)」",
+                    ja: "\(appName) を展開し \(targetAppName) をオンに",
+                    ko: "\(appName)을(를) 펼쳐 \(targetAppName) 켜기",
+                    de: "„\(appName)“ aufklappen & „\(targetAppName)“ aktivieren",
+                    fr: "Développez \(appName) et activez \(targetAppName)",
+                    es: "Despliega \(appName) y activa \(targetAppName)"
+                )
+                step2Detail = GrantStrings.text(
+                    locale: locale,
+                    en: "Turn on the \(targetAppName) switch under \(appName) and return to the app.",
+                    zhHans: "展开「\(appName)」后拨开「\(targetAppName)」开关，切回应用即可使用。",
+                    zhHant: "展開「\(appName)」後開啟「\(targetAppName)」開關即可使用。",
+                    ja: "\(appName) の下にある \(targetAppName) をオンにして戻ります。",
+                    ko: "\(appName) 아래의 \(targetAppName) 스위치를 켜고 돌아오세요.",
+                    de: "Aktiviere den Schalter für „\(targetAppName)“ unter „\(appName)“.",
+                    fr: "Activez l’interrupteur de \(targetAppName) sous \(appName).",
+                    es: "Activa el interruptor de \(targetAppName) bajo \(appName)."
+                )
+            } else {
+                step1Title = GrantStrings.text(
+                    locale: locale,
+                    en: "Find \(paneTitle) in Settings",
+                    zhHans: "在系统设置中找到「\(paneTitle)」",
+                    zhHant: "在系統設定中找到「\(paneTitle)」",
+                    ja: "設定で「\(paneTitle)」を探す",
+                    ko: "설정에서 ‘\(paneTitle)’ 찾기",
+                    de: "„\(paneTitle)“ in Einstellungen finden",
+                    fr: "Trouvez « \(paneTitle) » dans Réglages",
+                    es: "Busca «\(paneTitle)» en Ajustes"
+                )
+                step1Detail = GrantStrings.text(
+                    locale: locale,
+                    en: "macOS won't re-prompt after denial, so enable it manually in System Settings.",
+                    zhHans: "因为此前拒绝过弹窗，系统不会再次弹出，需手动在设置里开启。",
+                    zhHant: "因先前曾拒絕提示框，系統不會再詢問，請手動於設定中開啟。",
+                    ja: "一度拒否すると再表示されないため、システム設定で手動で有効にします。",
+                    ko: "이전에 거부되어 다시 묻지 않으므로 시스템 설정에서 직접 켜세요.",
+                    de: "Nach einer Ablehnung fragt macOS nicht erneut – aktiviere es manuell.",
+                    fr: "Après un refus, macOS ne redemande plus : activez-le manuellement.",
+                    es: "Tras denegarlo, macOS no volverá a preguntar; actívalo manualmente."
+                )
+                if usesCalendarMenu {
+                    step2Title = GrantStrings.text(
                         locale: locale,
-                        en: "Find \(paneTitle) in Settings",
-                        zhHans: "在系统设置中找到「\(paneTitle)」",
-                        zhHant: "在系統設定中找到「\(paneTitle)」",
-                        ja: "設定で「\(paneTitle)」を探す",
-                        ko: "설정에서 ‘\(paneTitle)’ 찾기",
-                        de: "„\(paneTitle)“ in Einstellungen finden",
-                        fr: "Trouvez « \(paneTitle) » dans Réglages",
-                        es: "Busca «\(paneTitle)» en Ajustes"
-                    ),
-                    detail: GrantStrings.text(
+                        en: "Set \(appName) to Full Access",
+                        zhHans: "将「\(appName)」设为「完全访问」",
+                        zhHant: "將「\(appName)」設為「完整取用權限」",
+                        ja: "\(appName) を「フルアクセス」に設定",
+                        ko: "\(appName)을(를) ‘전체 접근’으로 설정",
+                        de: "Für „\(appName)“ „Voller Zugriff“ wählen",
+                        fr: "Définissez « Accès complet » pour \(appName)",
+                        es: "Selecciona «Acceso total» para \(appName)"
+                    )
+                    step2Detail = GrantStrings.text(
                         locale: locale,
-                        en: "macOS won't re-prompt after denial, so enable it manually in System Settings.",
-                        zhHans: "因为此前拒绝过弹窗，系统不会再次弹出，需手动在设置里开启。",
-                        zhHant: "因先前曾拒絕提示框，系統不會再詢問，請手動於設定中開啟。",
-                        ja: "一度拒否すると再表示されないため、システム設定で手動で有効にします。",
-                        ko: "이전에 거부되어 다시 묻지 않으므로 시스템 설정에서 직접 켜세요.",
-                        de: "Nach einer Ablehnung fragt macOS nicht erneut – aktiviere es manuell.",
-                        fr: "Après un refus, macOS ne redemande plus : activez-le manuellement.",
-                        es: "Tras denegarlo, macOS no volverá a preguntar; actívalo manualmente."
-                    ),
-                    stagePhase: 0
-                ),
-                GuidanceStep(
-                    id: "\(permission.id)-fallback-toggle",
-                    stepNumber: 2,
-                    title: GrantStrings.text(
+                        en: "Choose Full Access from the menu; relaunch the app if macOS prompts.",
+                        zhHans: "在右侧菜单选「完全访问」；如系统提示重启，点退出并重新打开即可。",
+                        zhHant: "在右側選單選「完整取用權限」；若系統提示重啟，請結束並重新打開。",
+                        ja: "「フルアクセス」を選びます。表示されたら再起動してください。",
+                        ko: "‘전체 접근’을 선택하세요. 안내가 나오면 앱을 다시 여세요.",
+                        de: "„Voller Zugriff“ wählen; bei Hinweis App neu starten.",
+                        fr: "Choisissez « Accès complet » ; relancez l’app si demandé.",
+                        es: "Elige «Acceso total»; reinicia la app si se solicita."
+                    )
+                } else {
+                    step2Title = GrantStrings.text(
                         locale: locale,
                         en: "Turn on \(appName)",
                         zhHans: "开启「\(appName)」开关",
@@ -1437,18 +1576,34 @@ public final class PermissionRegistry: @unchecked Sendable {
                         de: "„\(appName)“ aktivieren",
                         fr: "Activez \(appName)",
                         es: "Activa \(appName)"
-                    ),
-                    detail: GrantStrings.text(
+                    )
+                    step2Detail = GrantStrings.text(
                         locale: locale,
-                        en: "Flip the switch on and return to the app.",
-                        zhHans: "拨开开关后切回应用即可立即使用。",
-                        zhHant: "開啟開關後切回 App 即可使用。",
-                        ja: "スイッチをオンにしてアプリに戻ります。",
-                        ko: "스위치를 켜고 앱으로 돌아오면 됩니다.",
-                        de: "Schalter aktivieren und zur App zurückkehren.",
-                        fr: "Activez l’interrupteur puis revenez dans l’app.",
-                        es: "Activa el interruptor y vuelve a la app."
-                    ),
+                        en: "Flip the switch on; quit and reopen the app if macOS prompts.",
+                        zhHans: "拨开开关；如系统提示重启，确认退出并重新打开即可生效。",
+                        zhHant: "開啟開關；若系統提示重啟，確認結束並重新打開即可生效。",
+                        ja: "スイッチをオンにし、表示されたら再起動してください。",
+                        ko: "스위치를 켜고, 안내가 나오면 앱을 다시 여세요.",
+                        de: "Schalter aktivieren; bei Hinweis App neu starten.",
+                        fr: "Activez l’interrupteur ; relancez l’app si demandé.",
+                        es: "Activa el interruptor; reinicia la app si se solicita."
+                    )
+                }
+            }
+
+            steps = [
+                GuidanceStep(
+                    id: "\(permission.id)-fallback-open",
+                    stepNumber: 1,
+                    title: step1Title,
+                    detail: step1Detail,
+                    stagePhase: 0
+                ),
+                GuidanceStep(
+                    id: "\(permission.id)-fallback-toggle",
+                    stepNumber: 2,
+                    title: step2Title,
+                    detail: step2Detail,
                     stagePhase: 1
                 )
             ]

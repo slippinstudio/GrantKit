@@ -104,7 +104,8 @@ public struct CompanionGuideView: View {
                 appIcon: appIcon,
                 appName: appName,
                 systemPaneTitle: plan.systemPaneTitle,
-                osProfile: plan.osProfile
+                osProfile: plan.osProfile,
+                permission: plan.permission
             )
             .overlay {
                 if case .granted(let text) = sessionState {
@@ -184,9 +185,10 @@ public struct CompanionGuideView: View {
                 .fill(.ultraThinMaterial)
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.primary.opacity(0.14), lineWidth: 1)
+                        .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
                 )
         )
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private var headerSection: some View {

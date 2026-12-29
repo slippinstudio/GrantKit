@@ -570,15 +570,22 @@ struct GrantKitTests {
             #expect(!locale.displayName(in: locale).isEmpty)
             for profile in OSProfile.allCases {
                 for permission in PermissionKind.standardCatalog {
-                    let plan = PermissionRegistry.shared.plan(
-                        for: permission,
-                        context: GuidanceContext(appName: "DemoApp", osProfile: profile, locale: locale)
-                    )
-                    #expect(!plan.systemPaneTitle.isEmpty)
-                    #expect(!plan.steps.isEmpty)
-                    for step in plan.steps {
-                        #expect(!step.title.isEmpty)
-                        #expect(!step.detail.isEmpty)
+                    for deniedFallback in [false, true] {
+                        let plan = PermissionRegistry.shared.plan(
+                            for: permission,
+                            context: GuidanceContext(
+                                appName: "DemoApp",
+                                osProfile: profile,
+                                locale: locale,
+                                isDeniedFallback: deniedFallback
+                            )
+                        )
+                        #expect(!plan.systemPaneTitle.isEmpty)
+                        #expect(!plan.steps.isEmpty)
+                        for step in plan.steps {
+                            #expect(!step.title.isEmpty)
+                            #expect(!step.detail.isEmpty)
+                        }
                     }
                 }
             }
@@ -590,5 +597,170 @@ struct GrantKitTests {
                 #expect(!status.label(locale: locale).isEmpty)
             }
         }
+    }
+
+    @Test("Measures macOS 27.3 Full Disk Access as 4 steps across all 8 locales")
+    func fullDiskAccess273HasFourSteps() {
+        for language in GrantLanguage.allCases {
+            let plan = PermissionRegistry.shared.plan(
+                for: .fullDiskAccess,
+                context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: language.locale)
+            )
+            #expect(plan.totalSteps == 4)
+            #expect(plan.steps.map(\.stagePhase) == [0, 1, 2, 3])
+            #expect(plan.supportsAppDrag == false)
+        }
+    }
+
+    @Test("Measures companion panel height synchronously on first frame and updates dynamically")
+    @MainActor
+    func companionPanelMeasuresFullContentHeight() {
+        let controller = CompanionPanelController()
+        controller.startGuidance(
+            for: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        // Synchronous first-frame assertion: must never flash at the 320pt fallback.
+        let fdaFrame = controller.currentPanelFrame
+        #expect(fdaFrame != nil)
+        #expect(fdaFrame?.width == CompanionPanelController.defaultPanelWidth)
+        #expect((fdaFrame?.height ?? 0) >= 450)
+        #expect(controller.currentHostingSizingOptions == [])
+
+        // Switching to a shorter 2-step nativePromptOnly plan must shrink cleanly.
+        controller.startGuidance(
+            for: .camera,
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        let cameraFrame = controller.currentPanelFrame
+        #expect(cameraFrame != nil)
+        #expect(cameraFrame?.width == CompanionPanelController.defaultPanelWidth)
+        #expect((cameraFrame?.height ?? 0) >= 360)
+        #expect((cameraFrame?.height ?? .greatestFiniteMagnitude) < (fdaFrame?.height ?? 0))
+        #expect(controller.currentHostingSizingOptions == [])
+
+        // Switching to the 4-step macOS 27.3 Accessibility plan with reassuranceNote must grow back.
+        controller.startGuidance(
+            for: .accessibility,
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        let axFrame = controller.currentPanelFrame
+        #expect(axFrame != nil)
+        #expect(axFrame?.width == CompanionPanelController.defaultPanelWidth)
+        #expect((axFrame?.height ?? 0) > (cameraFrame?.height ?? 0))
+        #expect(controller.currentHostingSizingOptions == [])
+
+        controller.dismiss()
+        #expect(controller.currentPanelFrame == nil)
+        #expect(controller.currentHostingSizingOptions == nil)
+    }
+
+    @Test("Resizes existing hosting controller in place across expand and shrink state transitions")
+    @MainActor
+    func companionPanelResizesInPlaceOnStateChange() async {
+        final class StatusBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value: PermissionAuthorizationStatus = .notDetermined
+            func get() -> PermissionAuthorizationStatus {
+                lock.lock(); defer { lock.unlock() }
+                return value
+            }
+            func set(_ newValue: PermissionAuthorizationStatus) {
+                lock.lock(); defer { lock.unlock() }
+                value = newValue
+            }
+        }
+        let box = StatusBox()
+        let registry = PermissionRegistry()
+        registry.register(statusProbeFor: .fullDiskAccess) { _ in box.get() }
+
+        let controller = CompanionPanelController(registry: registry)
+        controller.startGuidance(
+            for: .fullDiskAccess,
+            osProfile: .macOS27_3Plus,
+            locale: .zhHans,
+            openSystemSettings: false,
+            checkLiveStatus: false
+        )
+        let initialHostID = controller.currentHostingControllerID
+        let baselineHeight = controller.currentPanelFrame?.height ?? 0
+        #expect(initialHostID != nil)
+        #expect(baselineHeight >= 450)
+        #expect(controller.currentHostingSizingOptions == [])
+
+        // Transition the SAME session & NSHostingController into `.failed` (adds failure footer).
+        box.set(.unavailable("Simulated failure requiring expanded error banner and footer buttons"))
+        controller.recheckStatus()
+        for _ in 0..<100 {
+            if controller.sessionState.isFailed,
+               (controller.currentPanelFrame?.height ?? 0) > baselineHeight + 20 {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        let expandedHeight = controller.currentPanelFrame?.height ?? 0
+        #expect(controller.sessionState.isFailed)
+        #expect(expandedHeight > baselineHeight + 20)
+        #expect(controller.currentHostingControllerID == initialHostID)
+        #expect(controller.currentHostingSizingOptions == [])
+
+        // Grant the SAME session & NSHostingController (removes failure banner & footer, shrinks).
+        box.set(.granted)
+        controller.recheckStatus()
+        for _ in 0..<100 {
+            if controller.sessionState.isGranted,
+               (controller.currentPanelFrame?.height ?? .greatestFiniteMagnitude) < expandedHeight - 20 {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(controller.sessionState.isGranted)
+        #expect((controller.currentPanelFrame?.height ?? .greatestFiniteMagnitude) < expandedHeight - 20)
+        #expect(controller.currentHostingControllerID == initialHostID)
+        #expect(controller.currentHostingSizingOptions == [])
+
+        controller.dismiss()
+        #expect(controller.currentHostingControllerID == nil)
+        #expect(controller.currentHostingSizingOptions == nil)
+    }
+
+    @Test("Aligns denied-fallback copy with actual stage controls")
+    func deniedFallbackCopyMatchesControls() {
+        let autoPlan = PermissionRegistry.shared.plan(
+            for: .automation(targetBundleIdentifier: "com.apple.finder", targetAppName: "Finder"),
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en, isDeniedFallback: true)
+        )
+        #expect(autoPlan.steps[1].title.contains("Finder"))
+        #expect(autoPlan.steps[1].detail.contains("Finder"))
+
+        let notifPlan = PermissionRegistry.shared.plan(
+            for: .notifications,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .zhHans, isDeniedFallback: true)
+        )
+        #expect(notifPlan.steps[0].title.contains("DemoApp"))
+        #expect(notifPlan.steps[1].title.contains("允许通知"))
+
+        let calPlan = PermissionRegistry.shared.plan(
+            for: .calendars,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en, isDeniedFallback: true)
+        )
+        #expect(calPlan.steps[1].title.contains("Full Access"))
+        #expect(calPlan.steps[1].detail.contains("relaunch"))
+
+        let remPlan = PermissionRegistry.shared.plan(
+            for: .reminders,
+            context: GuidanceContext(appName: "DemoApp", osProfile: .macOS27_3Plus, locale: .en, isDeniedFallback: true)
+        )
+        #expect(remPlan.steps[1].title.contains("Turn on"))
+        #expect(remPlan.steps[1].detail.contains("reopen"))
     }
 }

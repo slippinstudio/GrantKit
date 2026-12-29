@@ -77,6 +77,11 @@ public final class CompanionPanelController: ObservableObject {
     private nonisolated(unsafe) var didBecomeActiveObserver: NSObjectProtocol?
     private var shouldCheckLiveStatus = true
     private var onGranted: (() -> Void)?
+    private nonisolated(unsafe) var hostingController: NSHostingController<CompanionPanelHostView>?
+
+    var currentPanelFrame: CGRect? { panel?.frame }
+    var currentHostingSizingOptions: NSHostingSizingOptions? { hostingController?.sizingOptions }
+    var currentHostingControllerID: ObjectIdentifier? { hostingController.map(ObjectIdentifier.init) }
 
     public static let defaultPanelWidth: CGFloat = 356
 
@@ -109,30 +114,55 @@ public final class CompanionPanelController: ObservableObject {
         activePollTask?.cancel()
         autoDismissTask?.cancel()
 
-        // Capture teardown references and execute AppKit/Timer cleanup strictly on the main thread
-        // so an ordered-in floating NSPanel never leaks as an unclosable zombie window.
+        // Transfer teardown references strictly to the main thread without keeping strong
+        // AppKit locals on a background `deinit` stack frame.
         let panelToClose = panel
+        let controllerToRelease = hostingController
         let tracking = trackingTimer
         let poll = pollTimer
         let moveObserver = didMoveObserver
         let activeObserver = didBecomeActiveObserver
-        let cleanup: @MainActor @Sendable () -> Void = {
-            tracking?.invalidate()
-            poll?.invalidate()
+        panel = nil
+        hostingController = nil
+        trackingTimer = nil
+        pollTimer = nil
+        didMoveObserver = nil
+        didBecomeActiveObserver = nil
+
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                tracking?.invalidate()
+                poll?.invalidate()
+                if let moveObserver {
+                    NotificationCenter.default.removeObserver(moveObserver)
+                }
+                if let activeObserver {
+                    NotificationCenter.default.removeObserver(activeObserver)
+                }
+                panelToClose?.contentView = nil
+                panelToClose?.orderOut(nil)
+                _ = controllerToRelease
+            }
+        } else {
+            let panelBox = panelToClose.map(MainThreadBox.init)
+            let controllerBox = controllerToRelease.map(MainThreadBox.init)
+            let trackingBox = tracking.map(MainThreadBox.init)
+            let pollBox = poll.map(MainThreadBox.init)
             if let moveObserver {
                 NotificationCenter.default.removeObserver(moveObserver)
             }
             if let activeObserver {
                 NotificationCenter.default.removeObserver(activeObserver)
             }
-            panelToClose?.contentView = nil
-            panelToClose?.orderOut(nil)
-        }
-        if Thread.isMainThread {
-            MainActor.assumeIsolated(cleanup)
-        } else {
             DispatchQueue.main.async {
-                MainActor.assumeIsolated(cleanup)
+                MainActor.assumeIsolated {
+                    trackingBox?.take().invalidate()
+                    pollBox?.take().invalidate()
+                    let panel = panelBox?.take()
+                    panel?.contentView = nil
+                    panel?.orderOut(nil)
+                    _ = controllerBox?.take()
+                }
             }
         }
     }
@@ -644,6 +674,7 @@ public final class CompanionPanelController: ObservableObject {
         panel?.contentView = nil
         panel?.orderOut(nil)
         panel = nil
+        hostingController = nil
         state.sessionState = .idle
     }
 
@@ -771,19 +802,23 @@ public final class CompanionPanelController: ObservableObject {
             onRecheck: { [weak self] in self?.recheckStatus() },
             onManualComplete: { [weak self] in self?.completeManually() },
             onClose: { [weak self] in self?.dismiss() },
-            onPreferredSizeChanged: { [weak self] in self?.notifyPreferredSizeChanged() }
+            onPreferredSizeChanged: { [weak self] in self?.notifyPreferredSizeChanged() },
+            onContentHeightChanged: { [weak self] _ in self?.resizePanelToFitContent() }
         )
-        let hostingView = NSHostingView(rootView: hostView)
-        // Disable automatic intrinsic-content-size resizing so GPU animations inside SwiftUI
-        // never invalidate or jump the borderless NSPanel geometry.
-        hostingView.sizingOptions = []
-        hostingView.translatesAutoresizingMaskIntoConstraints = true
-        hostingView.autoresizingMask = [.width, .height]
-        let initialSize = measuredSize(for: hostingView)
-        hostingView.frame = CGRect(origin: .zero, size: initialSize)
+        let controller = NSHostingController(rootView: hostView)
+        // Disable automatic intrinsic-content-size constraints so GPU animations inside SwiftUI
+        // never invalidate or jump the borderless NSPanel geometry. Measure explicitly via
+        // `sizeThatFits(in:)` instead of mutating `sizingOptions` or caching stale heights.
+        controller.sizingOptions = []
+        controller.view.translatesAutoresizingMaskIntoConstraints = true
+        controller.view.autoresizingMask = [.width, .height]
+
+        let initialSize = measuredSize(for: controller)
+        controller.view.frame = CGRect(origin: .zero, size: initialSize)
 
         if let existing = panel {
-            existing.contentView = hostingView
+            existing.contentView = controller.view
+            hostingController = controller
             ensureDidMoveObserver(for: existing)
             repositionPanelIfNeeded(force: true, preferredSize: initialSize)
             existing.orderFrontRegardless()
@@ -804,9 +839,10 @@ public final class CompanionPanelController: ObservableObject {
         newPanel.hasShadow = true
         newPanel.isMovableByWindowBackground = true
         newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        newPanel.contentView = hostingView
+        newPanel.contentView = controller.view
 
         panel = newPanel
+        hostingController = controller
         ensureDidMoveObserver(for: newPanel)
         repositionPanelIfNeeded(force: true, preferredSize: initialSize)
         newPanel.orderFrontRegardless()
@@ -829,20 +865,22 @@ public final class CompanionPanelController: ObservableObject {
         }
     }
 
-    private func measuredSize(for contentView: NSView?) -> CGSize {
-        guard let contentView else {
+    private func measuredSize(for controller: NSHostingController<CompanionPanelHostView>? = nil) -> CGSize {
+        guard let activeController = controller ?? hostingController else {
             return CGSize(width: Self.defaultPanelWidth, height: 480)
         }
-        contentView.layoutSubtreeIfNeeded()
-        let fittingHeight = ceil(contentView.fittingSize.height)
-        return CGSize(width: Self.defaultPanelWidth, height: max(fittingHeight, 320))
+        let fitted = activeController.sizeThatFits(
+            in: CGSize(width: Self.defaultPanelWidth, height: CGFloat.greatestFiniteMagnitude)
+        )
+        let height = fitted.height.isFinite ? ceil(fitted.height) : 480
+        return CGSize(width: Self.defaultPanelWidth, height: max(height, 320))
     }
 
     private func resizePanelToFitContent() {
         guard let panel else { return }
         DispatchQueue.main.async { [weak self, weak panel] in
             guard let self, let panel, self.panel === panel else { return }
-            let targetSize = self.measuredSize(for: panel.contentView)
+            let targetSize = self.measuredSize()
             guard abs(panel.frame.height - targetSize.height) > 1 || abs(panel.frame.width - targetSize.width) > 1 else {
                 return
             }
@@ -1054,7 +1092,7 @@ public final class CompanionPanelController: ObservableObject {
 
     private func repositionPanelIfNeeded(force: Bool = false, preferredSize: CGSize? = nil) {
         guard let panel else { return }
-        let targetSize = preferredSize ?? measuredSize(for: panel.contentView)
+        let targetSize = preferredSize ?? measuredSize()
 
         if let settingsFrame = SystemSettingsWindowTracker.settingsWindowFrame(), (!userDidManuallyMovePanel || force) {
             lastAnchoredTargetFrame = settingsFrame
@@ -1071,6 +1109,8 @@ public final class CompanionPanelController: ObservableObject {
                 y: visible.midY - targetSize.height / 2
             )
             applyFrame(CGRect(origin: origin, size: targetSize), to: panel)
+        } else if force {
+            applyFrame(CGRect(origin: panel.frame.origin, size: targetSize), to: panel)
         }
     }
 
@@ -1084,6 +1124,7 @@ public final class CompanionPanelController: ObservableObject {
         isProgrammaticMove = true
         defer { isProgrammaticMove = false }
         panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
     }
 
     private func startPollingIfSupported() {
@@ -1215,9 +1256,32 @@ public final class CompanionPanelController: ObservableObject {
     }
 }
 
+private struct MainThreadBox<T: AnyObject>: @unchecked Sendable {
+    private let unmanaged: Unmanaged<T>
+
+    init(_ object: T) {
+        self.unmanaged = Unmanaged.passRetained(object)
+    }
+
+    func take() -> T {
+        unmanaged.takeRetainedValue()
+    }
+}
+
 private final class NonActivatingCompanionPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+}
+
+private struct CompanionContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        let next = nextValue()
+        if next > 0 {
+            value = next
+        }
+    }
 }
 
 private struct CompanionPanelHostView: View {
@@ -1231,6 +1295,7 @@ private struct CompanionPanelHostView: View {
     let onManualComplete: () -> Void
     let onClose: () -> Void
     let onPreferredSizeChanged: () -> Void
+    let onContentHeightChanged: (CGFloat) -> Void
 
     var body: some View {
         CompanionGuideView(
@@ -1248,5 +1313,17 @@ private struct CompanionPanelHostView: View {
             onClose: onClose,
             onPreferredSizeChanged: onPreferredSizeChanged
         )
+        .background(
+            GeometryReader { proxy in
+                Color.clear
+                    .preference(key: CompanionContentHeightKey.self, value: proxy.size.height)
+            }
+        )
+        .onPreferenceChange(CompanionContentHeightKey.self) { height in
+            guard height > 0 else { return }
+            MainActor.assumeIsolated {
+                onContentHeightChanged(height)
+            }
+        }
     }
 }

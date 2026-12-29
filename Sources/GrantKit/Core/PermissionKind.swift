@@ -156,7 +156,7 @@ public enum PermissionKind: Hashable, Codable, Sendable, Identifiable {
 
     public var systemImage: String {
         switch self {
-        case .accessibility: "hand.raised.shield.fill"
+        case .accessibility: "shield.lefthalf.filled"
         case .fullDiskAccess: "internaldrive.fill"
         case .inputMonitoring: "keyboard.fill"
         case .screenRecording: "record.circle.fill"
